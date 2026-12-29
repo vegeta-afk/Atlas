@@ -582,7 +582,7 @@ const CallLogs = () => {
             className={`btn-refresh ${selectMode ? "active" : ""}`}
             onClick={toggleSelectMode}
           >
-            <CheckSquare size={16} /> {selectMode ? "Cancel Select" : "Select Logs"}
+            <CheckSquare size={16} /> {selectMode ? "Cancel Select" : "Delete Logs"}
           </button>
         </div>
       </div>
