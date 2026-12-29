@@ -604,8 +604,8 @@ navigate(`${basePath}/front-office/admissions/add?fromEnquiry=true`);
                 <CalendarDays size={18} />
                 {dateRange.startDate && dateRange.endDate ? (
                   <span>
-                    {new Date(dateRange.startDate).toLocaleDateString()} -{" "}
-                    {new Date(dateRange.endDate).toLocaleDateString()}
+                    {new Date(dateRange.startDate).toLocaleDateString("en-GB")} -{" "}
+                    {new Date(dateRange.endDate).toLocaleDateString("en-GB")}
                   </span>
                 ) : (
                   <span>Date Range</span>
