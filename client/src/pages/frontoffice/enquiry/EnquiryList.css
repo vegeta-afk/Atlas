@@ -1739,3 +1739,15 @@ input:disabled {
   transform: none !important;
   flex-shrink: 0 !important;
 }
+
+.data-table .status-badge {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+  width: max-content !important;
+}
+
+.data-table .status-badge svg {
+  flex-shrink: 0 !important;
+}
