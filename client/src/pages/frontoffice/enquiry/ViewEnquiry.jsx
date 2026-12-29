@@ -341,7 +341,7 @@ const ViewEnquiry = () => {
                 </span>
               </div>
             )}
-            <div className="va-field-row">
+            {/* <div className="va-field-row">
               <span className="va-field-label">Email</span>
               <span className="va-field-value">
                 {e.email ? (
@@ -351,7 +351,7 @@ const ViewEnquiry = () => {
                   </a>
                 ) : "N/A"}
               </span>
-            </div>
+            </div> */}
             <div className="va-field-row">
               <span className="va-field-label">Place / Area</span>
               <span className="va-field-value">
