@@ -282,7 +282,7 @@ const basePath = location.pathname.startsWith("/admin") ? "/admin" : "/faculty";
         label: "Converted",
         icon: <CheckCircle size={12} />,
       },
-            admission_deleted: {
+        admission_deleted: {
         color: "bg-red-100 text-red-800",
         label: "Admission Deleted",
         icon: <XCircle size={12} />,
@@ -300,7 +300,7 @@ const basePath = location.pathname.startsWith("/admin") ? "/admin" : "/faculty";
     };
     const config = statusMap[status] || statusMap.new;
     return (
-      <span className={`status-badge ${config.color}`}>
+      <span className={`status-badge inline-flex flex-row items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${config.color}`}>
         {config.icon}
         {config.label}
       </span>
