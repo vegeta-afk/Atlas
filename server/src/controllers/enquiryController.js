@@ -61,6 +61,17 @@ const getEnquiries = asyncHandler(async (req, res) => {
   Enquiry.countDocuments(filter),
 ]);
 
+  const converted = enquiries.filter((e) => e.status === "converted");
+  const admissions = await Admission.find({
+    enquiryNo: { $in: converted.map((e) => e.enquiryNo) },
+  })
+    .select("enquiryNo")
+    .lean();
+  const found = new Set(admissions.map((a) => a.enquiryNo));
+  converted.forEach((e) => {
+    e.admissionDeleted = !found.has(e.enquiryNo);
+  });
+
   res.status(200).json({
     success: true,
     count: enquiries.length,

@@ -282,6 +282,11 @@ const basePath = location.pathname.startsWith("/admin") ? "/admin" : "/faculty";
         label: "Converted",
         icon: <CheckCircle size={12} />,
       },
+            admission_deleted: {
+        color: "bg-red-100 text-red-800",
+        label: "Admission Deleted",
+        icon: <XCircle size={12} />,
+      },
       rejected: {
         color: "bg-red-100 text-red-800",
         label: "Rejected",
@@ -813,7 +818,7 @@ navigate(`${basePath}/front-office/admissions/add?fromEnquiry=true`);
 </td>
 
 {/* STATUS */}
-<td>{getStatusBadge(enquiry.status)}</td>
+<td>{getStatusBadge(enquiry.admissionDeleted ? "admission_deleted" : enquiry.status)}</td>
 
 {/* PROSPECTUS */}
 {/* <td>
