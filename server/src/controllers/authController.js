@@ -2,6 +2,7 @@
 const User = require("../models/user");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 
 // Generate JWT Token
 const generateToken = (userId, email, role, facultyId, studentId) => {
@@ -149,7 +150,9 @@ exports.login = async (req, res) => {
 // @access  Public
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, mobileNumber, role = "student", facultyId } = req.body;
+    const { name, email, password, mobileNumber } = req.body;
+    const role = "student";
+    const facultyId = null;
     
     // Check required fields
     if (!name || !email || !password) {
@@ -222,29 +225,55 @@ exports.register = async (req, res) => {
 // @desc    Forgot password
 // @route   POST /api/auth/forgot-password
 // @access  Public
+const hashToken = (t) => crypto.createHash("sha256").update(t).digest("hex");
+
 exports.forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
-    
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "No user found with this email",
-      });
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const user = email ? await User.findOne({ email }) : null;
+
+    if (user && user.isActive !== false) {
+      const token = crypto.randomBytes(32).toString("hex");
+      await User.updateOne(
+        { _id: user._id },
+        { resetToken: hashToken(token), resetExpires: new Date(Date.now() + 15 * 60 * 1000) }
+      );
+      const link = `${process.env.CLIENT_URL}/reset-password?token=${token}`;
+      sendEmail({
+        to: email,
+        subject: "Reset your IMS password",
+        html: `<p>Set a new password (valid for 15 minutes):</p><p><a href="${link}">${link}</a></p>`,
+      }).catch((e) => console.error("Reset email failed:", e.message));
     }
-    
-    // TODO: Send password reset email
-    res.status(200).json({
-      success: true,
-      message: "Password reset instructions sent to your email",
-    });
+
+    res.json({ success: true, message: "If that email is registered, a reset link has been sent." });
   } catch (error) {
     console.error("Forgot password error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Server error",
-    });
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// @route   POST /api/auth/reset-password
+// @access  Public
+exports.resetPassword = async (req, res) => {
+  try {
+    const { token, newPassword } = req.body;
+    if (typeof token !== "string" || typeof newPassword !== "string" || newPassword.length < 8) {
+      return res.status(400).json({ success: false, message: "Password must be at least 8 characters" });
+    }
+
+    const password = await bcrypt.hash(newPassword, 10);
+    const user = await User.findOneAndUpdate(
+      { resetToken: hashToken(token), resetExpires: { $gt: new Date() }, isActive: { $ne: false } },
+      { $set: { password, mustChangePassword: false }, $unset: { resetToken: 1, resetExpires: 1 } }
+    );
+    if (!user) {
+      return res.status(400).json({ success: false, message: "Link is invalid or has expired" });
+    }
+    res.json({ success: true, message: "Password updated. You can log in now." });
+  } catch (error) {
+    console.error("Reset password error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };
 

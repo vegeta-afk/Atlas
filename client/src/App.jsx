@@ -107,7 +107,8 @@ import AddAdmin from "./pages/frontoffice/AddAdmin";
 import LeaveBatchReport from "./reports/LeaveBatchReport";
 import AccountSettings from "./pages/frontoffice/AccountSettings";
 import VerifyEmailChange from "./pages/frontoffice/VerifyEmailChange";
-
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
 import PageTitleManager from "./components/PageTitleManager";
 
 function App() {
@@ -116,6 +117,8 @@ function App() {
       <PageTitleManager />
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/verify-email-change" element={<VerifyEmailChange />} />
 
       {/* ========== ADMIN ROUTES ========== */}
