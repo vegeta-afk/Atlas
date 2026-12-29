@@ -284,92 +284,8 @@ const ViewEnquiry = () => {
             </div>
           </div>
         </div>
-
-        {/* Academic & Course Information */}
-        <div className="va-card">
-          <div className="va-card-header">
-            <BookOpen size={18} />
-            <h3>Academic & Course Information</h3>
-          </div>
-          <div className="va-card-body">
-            <div className="va-field-row">
-              <span className="va-field-label">Last Qualification</span>
-              <span className="va-field-value">{e.qualification || "N/A"}</span>
-            </div>
-            <div className="va-field-row">
-              <span className="va-field-label">Year of Passing</span>
-              <span className="va-field-value">{e.yearOfPassing || "N/A"}</span>
-            </div>
-            <div className="va-field-row">
-              <span className="va-field-label">Course Interested</span>
-              <span className="va-field-value va-highlight">{e.courseInterested || "N/A"}</span>
-            </div>
-            <div className="va-field-row">
-              <span className="va-field-label">Batch Time</span>
-              <span className="va-field-value">
-                <Clock size={14} style={{ marginRight: 6, opacity: 0.6 }} />
-                {e.batchTime || "N/A"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Contact Information */}
-        <div className="va-card">
-          <div className="va-card-header">
-            <Phone size={18} />
-            <h3>Contact Information</h3>
-          </div>
-          <div className="va-card-body">
-            <div className="va-field-row">
-              <span className="va-field-label">Mobile Number</span>
-              <span className="va-field-value">
-                <a href={`tel:${e.contactNo}`} className="va-link">
-                  <Phone size={14} />
-                  {formatPhone(e.contactNo)}
-                </a>
-              </span>
-            </div>
-            {e.whatsappNo && (
-              <div className="va-field-row">
-                <span className="va-field-label">WhatsApp Number</span>
-                <span className="va-field-value">
-                  <a href={`tel:${e.whatsappNo}`} className="va-link">
-                    <Phone size={14} />
-                    {formatPhone(e.whatsappNo)}
-                  </a>
-                </span>
-              </div>
-            )}
-            {/* <div className="va-field-row">
-              <span className="va-field-label">Email</span>
-              <span className="va-field-value">
-                {e.email ? (
-                  <a href={`mailto:${e.email}`} className="va-link">
-                    <Mail size={14} />
-                    {e.email}
-                  </a>
-                ) : "N/A"}
-              </span>
-            </div> */}
-            <div className="va-field-row">
-              <span className="va-field-label">Place / Area</span>
-              <span className="va-field-value">
-                <MapPin size={14} style={{ marginRight: 6, opacity: 0.6 }} />
-                {e.place || "N/A"}
-              </span>
-            </div>
-            <div className="va-field-row">
-              <span className="va-field-label">City</span>
-              <span className="va-field-value">{e.city || "N/A"}</span>
-            </div>
-            <div className="va-field-row">
-              <span className="va-field-label">State</span>
-              <span className="va-field-value">{e.state || "N/A"}</span>
-            </div>
-          </div>
-        </div>
-
+        
+        
         {/* Enquiry Information */}
         <div className="va-card">
           <div className="va-card-header">
@@ -436,6 +352,94 @@ const ViewEnquiry = () => {
             )}
           </div>
         </div>
+
+        
+        {/* Contact Information */}
+        <div className="va-card">
+          <div className="va-card-header">
+            <Phone size={18} />
+            <h3>Contact Information</h3>
+          </div>
+          <div className="va-card-body">
+            <div className="va-field-row">
+              <span className="va-field-label">Mobile Number</span>
+              <span className="va-field-value">
+                <a href={`tel:${e.contactNo}`} className="va-link">
+                  <Phone size={14} />
+                  {formatPhone(e.contactNo)}
+                </a>
+              </span>
+            </div>
+            {e.whatsappNo && (
+              <div className="va-field-row">
+                <span className="va-field-label">WhatsApp Number</span>
+                <span className="va-field-value">
+                  <a href={`tel:${e.whatsappNo}`} className="va-link">
+                    <Phone size={14} />
+                    {formatPhone(e.whatsappNo)}
+                  </a>
+                </span>
+              </div>
+            )}
+            {/* <div className="va-field-row">
+              <span className="va-field-label">Email</span>
+              <span className="va-field-value">
+                {e.email ? (
+                  <a href={`mailto:${e.email}`} className="va-link">
+                    <Mail size={14} />
+                    {e.email}
+                  </a>
+                ) : "N/A"}
+              </span>
+            </div> */}
+            <div className="va-field-row">
+              <span className="va-field-label">Place / Area</span>
+              <span className="va-field-value">
+                <MapPin size={14} style={{ marginRight: 6, opacity: 0.6 }} />
+                {e.place || "N/A"}
+              </span>
+            </div>
+            <div className="va-field-row">
+              <span className="va-field-label">City</span>
+              <span className="va-field-value">{e.city || "N/A"}</span>
+            </div>
+            <div className="va-field-row">
+              <span className="va-field-label">State</span>
+              <span className="va-field-value">{e.state || "N/A"}</span>
+            </div>
+          </div>
+        </div>
+
+        
+        {/* Academic & Course Information */}
+        <div className="va-card">
+          <div className="va-card-header">
+            <BookOpen size={18} />
+            <h3>Academic & Course Information</h3>
+          </div>
+          <div className="va-card-body">
+            <div className="va-field-row">
+              <span className="va-field-label">Last Qualification</span>
+              <span className="va-field-value">{e.qualification || "N/A"}</span>
+            </div>
+            <div className="va-field-row">
+              <span className="va-field-label">Year of Passing</span>
+              <span className="va-field-value">{e.yearOfPassing || "N/A"}</span>
+            </div>
+            <div className="va-field-row">
+              <span className="va-field-label">Course Interested</span>
+              <span className="va-field-value va-highlight">{e.courseInterested || "N/A"}</span>
+            </div>
+            <div className="va-field-row">
+              <span className="va-field-label">Batch Time</span>
+              <span className="va-field-value">
+                <Clock size={14} style={{ marginRight: 6, opacity: 0.6 }} />
+                {e.batchTime || "N/A"}
+              </span>
+            </div>
+          </div>
+        </div>
+
 
         {/* Remarks — only if present */}
         {e.remark && (
