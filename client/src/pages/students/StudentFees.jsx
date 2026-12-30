@@ -364,6 +364,32 @@ const [pendingSearchTerm, setPendingSearchTerm] = useState('');
     }
   };
 
+    const exportFeeRegister = () => {
+    const rows = filteredRegisterData.map((r) => ({
+      "Date": formatDate(r.date),
+      "Receipt No": r.receiptNo,
+      "Roll No": r.rollNo,
+      "Student Name": r.studentName,
+      "Payment Mode": formatPaymentMode(r.paymentMode),
+      "Payment ID": r.paymentMode !== "cash" ? r.paymentId || "" : "",
+      "Batch Time": r.batchTime,
+      "Submitted By": r.submittedBy || "",
+      "Fee Type": r.feeType,
+      "Amount": r.amount || 0,
+      "Verified": r.verified ? "Yes" : "No",
+    }));
+    rows.push({
+      "Fee Type": "TOTAL",
+      "Amount": rows.reduce((s, r) => s + r.Amount, 0),
+    });
+
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    sheet["!cols"] = [12, 16, 14, 24, 15, 20, 20, 18, 16, 10, 10].map((wch) => ({ wch }));
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, "Fee Register");
+    XLSX.writeFile(book, `Fee_Register_${regFromDate}_to_${regToDate}.xlsx`);
+  };
+
   const fetchFeeRegister = async () => {
   try {
     setRegLoading(true);
@@ -2591,6 +2617,14 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
           className="px-3 py-2 border border-gray-300 rounded-lg text-sm w-44 focus:ring-2 focus:ring-blue-500 focus:outline-none"
         />
       </div>
+
+            <button
+        onClick={exportFeeRegister}
+        disabled={regLoading || filteredRegisterData.length === 0}
+        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-semibold flex items-center gap-2 disabled:opacity-50"
+      >
+        <Download size={16} /> Export Excel
+      </button>
     </div>
 
     {/* Table */}
