@@ -245,7 +245,7 @@ setFilteredAdmissions(activeAdmissions);
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 400);
+    const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 250);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
@@ -602,7 +602,6 @@ setFilteredAdmissions(activeAdmissions);
                 setSearchTerm(e.target.value);
                 setPagination({ ...pagination, page: 1 });
               }}
-              disabled={loading}
             />
           </div>
 

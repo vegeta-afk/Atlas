@@ -99,11 +99,14 @@ exports.getAdmissions = async (req, res) => {
 
     // Execute query with pagination
     // Execute query with pagination
-    const admissionDocs = await Admission.find(filter)
-      .sort(sortObject)
-      .limit(limit * 1)
-      .skip((page - 1) * limit)
-      .lean();
+        const [admissionDocs, total] = await Promise.all([
+      Admission.find(filter)
+        .sort(sortObject)
+        .limit(limit * 1)
+        .skip((page - 1) * limit)
+        .lean(),
+      Admission.countDocuments(filter),
+    ]);
 
     // ── Pull live batch/faculty from Student for any converted admissions ──
     const admissionIds = admissionDocs.map((a) => a._id);
@@ -181,8 +184,7 @@ exports.getAdmissions = async (req, res) => {
       return admission;
     });
 
-    // Get total count
-    const total = await Admission.countDocuments(filter);
+
 
     res.json({
       success: true,
