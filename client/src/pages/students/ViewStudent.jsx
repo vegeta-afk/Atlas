@@ -941,7 +941,7 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
                     </div>
                                         <div className="flex justify-between items-center">
                       <span className="text-sm text-gray-500">Caste</span>
-                      <span className="text-sm font-medium text-gray-800 uppercase">{student.cast || "N/A"}</span>
+                      <span className="text-sm font-medium text-gray-800">{["sc", "st", "obc"].includes(student.cast?.toLowerCase()) ? student.cast.toUpperCase() : <span className="capitalize">{student.cast || "N/A"}</span>}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-gray-500">Category</span>
@@ -987,12 +987,12 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
                       </span>
                       <span className="text-sm font-medium text-gray-800">{formatPhoneDisplay(student.motherNumber)}</span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    {/* <div className="flex justify-between items-center">
                       <span className="text-sm text-gray-500 flex items-center gap-2">
                         <Hash size={15} className="text-gray-400" /> Aadhar Number
                       </span>
                       <span className="text-sm font-medium text-gray-800">{student.aadharNumber || "N/A"}</span>
-                    </div>
+                    </div> */}
                   </div>
                 </div>
               </div>
