@@ -2415,14 +2415,16 @@ for (const ph of (admStudent?.paymentHistory || [])) {
   return rows.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 }, [feeData, student, courseShortNames]);
 
-  const mainFeeTypes = ["Monthly Fee", "Exam Fee", "Admission Fee"];
-  const feeTypeOptions = [...new Set(allRegisterRows.map((r) => r.feeType))];
-  const hasOtherFees = feeTypeOptions.some((type) => !mainFeeTypes.includes(type));
+  const mainFeeTypes = ["Monthly Fee", "Admission Fee", "Exam Fee"];
+  const feeTypeOptions = [...new Set([
+    ...mainFeeTypes,
+    ...otherFeesOptions.map((f) => f.name),
+    ...allRegisterRows.map((r) => r.feeType),
+  ])];
     const paymentModeOptions = [...new Set(allRegisterRows.map((r) => r.paymentMode).filter(Boolean))];
   const feeRegisterRows = allRegisterRows.filter((r) => {
     const typeMatches =
-      feeTypeFilter === "All" ||
-      (feeTypeFilter === "AllOther" ? !mainFeeTypes.includes(r.feeType) : r.feeType === feeTypeFilter);
+      feeTypeFilter === "All" || r.feeType === feeTypeFilter;
     const modeMatches = paymentModeFilter === "All" || r.paymentMode === paymentModeFilter;
     return typeMatches && modeMatches;
   });
@@ -2697,7 +2699,6 @@ for (const ph of (admStudent?.paymentHistory || [])) {
           className="ml-3 px-2 py-1.5 text-sm border border-gray-300 rounded-lg bg-white text-gray-700"
         >
           <option value="All">All Fee Types</option>
-          {hasOtherFees && <option value="AllOther">All Other Fees</option>}
           {feeTypeOptions.map((type) => (
             <option key={type} value={type}>{type}</option>
           ))}
