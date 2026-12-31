@@ -19,6 +19,8 @@ import {
   ChevronUp,
 } from "lucide-react";
 
+import * as XLSX from "xlsx";
+
 const FeeManagement = ({ studentId, student, course, additionalCourseIndex, onFeeUpdate }) => {
   const isAdditionalCourse = additionalCourseIndex !== undefined && additionalCourseIndex !== null;
   const additionalCourseData = isAdditionalCourse ? student?.additionalCourses?.[additionalCourseIndex] : null;
@@ -2411,6 +2413,47 @@ for (const ph of (admStudent?.paymentHistory || [])) {
   return rows.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 }, [feeData, student, courseShortNames]);
 
+  const exportFeeRegisterToExcel = () => {
+    const rows = feeRegisterRows.map((r) => ({
+      "Date": r.date
+        ? new Date(r.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+        : "",
+      "Receipt No": r.receiptNo,
+      "Roll No": r.rollNo,
+      "Student Name": r.studentName,
+      "Course": r.course,
+      "Batch Time": r.batchTime,
+      "Faculty": r.faculty,
+      "Fee Type": r.feeType,
+      "Amount": r.amount || 0,
+      "Payment Mode": formatPaymentMode(r.paymentMode),
+      "Payment ID": r.paymentMode !== "cash" ? r.paymentId || "" : "",
+      "Submitted By": r.submittedBy || "",
+      "Verified": verifiedPayments[`${r.receiptNo}_${r.feeType}`] ? "Yes" : "No",
+    }));
+    rows.push({
+      "Fee Type": "TOTAL",
+      "Amount": rows.reduce((sum, r) => sum + r["Amount"], 0),
+    });
+
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    sheet["!cols"] = [14, 16, 14, 24, 12, 20, 20, 18, 10, 15, 20, 20, 10].map((wch) => ({ wch }));
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, "Fee Register");
+
+    const info = feeData?.student;
+    const fileName = [
+      "Fee_Register",
+      info?.fullName,
+      student?.admissionNo || info?.admissionNo,
+      isAdditionalCourse ? additionalCourseData?.courseName : null,
+    ]
+      .filter(Boolean)
+      .join("_")
+      .replace(/[^\p{L}\p{M}\p{N}_-]+/gu, "_");
+    XLSX.writeFile(book, `${fileName}.xlsx`);
+  };
+
 
   const printReceipt = () => {
     const printWindow = window.open("", "_blank");
@@ -2633,6 +2676,16 @@ for (const ph of (admStudent?.paymentHistory || [])) {
         <FileText size={14} className="text-blue-600" />
         <span className="text-sm font-medium text-blue-700">Fee Register</span>
         <span className="text-xs text-blue-400 ml-1">— all payments for this student</span>
+
+                <button
+          type="button"
+          onClick={exportFeeRegisterToExcel}
+          disabled={feeRegisterRows.length === 0}
+          className="ml-auto flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Download size={14} />
+          Export to Excel
+        </button>
       </div>
       <table className="min-w-full">
         <thead>
