@@ -498,7 +498,7 @@ const handleRegisterDelete = async (receiptNo, studentId) => {
 };
 
     const generateReceiptNo = () =>
-    `IITRCPT${new Date().getFullYear()}${String(Date.now() % 1000000).padStart(6, "0")}`;
+    `IIT-RCPT${new Date().getFullYear()}${String(Date.now() % 1000000).padStart(6, "0")}`;
 
   const DISCONTINUED_STATUSES = ['cancelled', 'canceled', 'discontinued'];
   const isDiscontinuedStatus = (status) =>
