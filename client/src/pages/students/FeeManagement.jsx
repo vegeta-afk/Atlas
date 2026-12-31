@@ -69,6 +69,7 @@ const FeeManagement = ({ studentId, student, course, additionalCourseIndex, onFe
   const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
   const [showFeeRegister, setShowFeeRegister] = useState(false);
+    const [feeTypeFilter, setFeeTypeFilter] = useState("All");
 
   const [verifiedPayments, setVerifiedPayments] = useState({});
   const [showOtherFeeDateModal, setShowOtherFeeDateModal] = useState(false);
@@ -2283,7 +2284,7 @@ const deletePaymentLocally = (fee) => {
          courseName?.split(' ').map(w => w[0]).join('') || "—";
 };
 
-const feeRegisterRows = useMemo(() => {
+const allRegisterRows = useMemo(() => {
   if (!feeData) return [];
   const rows = [];
 
@@ -2412,6 +2413,15 @@ for (const ph of (admStudent?.paymentHistory || [])) {
 
   return rows.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 }, [feeData, student, courseShortNames]);
+
+  const mainFeeTypes = ["Monthly Fee", "Exam Fee", "Admission Fee"];
+  const feeTypeOptions = [...new Set(allRegisterRows.map((r) => r.feeType))];
+  const hasOtherFees = feeTypeOptions.some((type) => !mainFeeTypes.includes(type));
+  const feeRegisterRows = allRegisterRows.filter((r) => {
+    if (feeTypeFilter === "All") return true;
+    if (feeTypeFilter === "AllOther") return !mainFeeTypes.includes(r.feeType);
+    return r.feeType === feeTypeFilter;
+  });
 
   const exportFeeRegisterToExcel = () => {
     const rows = feeRegisterRows.map((r) => ({
@@ -2676,6 +2686,19 @@ for (const ph of (admStudent?.paymentHistory || [])) {
         <FileText size={14} className="text-blue-600" />
         <span className="text-sm font-medium text-blue-700">Fee Summary</span>
         <span className="text-xs text-blue-400 ml-1">— all payments for this student</span>
+
+                <select
+          value={feeTypeFilter}
+          onChange={(e) => setFeeTypeFilter(e.target.value)}
+          aria-label="Filter by fee type"
+          className="ml-3 px-2 py-1.5 text-sm border border-gray-300 rounded-lg bg-white text-gray-700"
+        >
+          <option value="All">All Fee Types</option>
+          {hasOtherFees && <option value="AllOther">All Other Fees</option>}
+          {feeTypeOptions.map((type) => (
+            <option key={type} value={type}>{type}</option>
+          ))}
+        </select>
 
                 <button
           type="button"

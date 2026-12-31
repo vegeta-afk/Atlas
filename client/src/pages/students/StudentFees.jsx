@@ -53,77 +53,65 @@ const SingleFeeRow = ({ fee, allCourseFeeSchedules, setAllCourseFeeSchedules, to
     }));
   };
 
+  const otherOnly = (fee.pendingAmount || 0) === 0 && (fee.otherFeeRemaining || 0) > 0;
+  const inline = !fee.isExamMonth && !otherOnly;
+  const willRemain = (fee.pendingAmount || 0) - (fee.payingAmount || 0);
+
   return (
-    <div className={`p-4 hover:bg-gray-50 ${
-      fee.isAdmissionFee ? 'bg-purple-50 border-l-4 border-l-purple-400' :
-      fee.isExamMonth ? 'bg-yellow-50' : ''
+    <div className={`px-3 py-2 ${
+      fee.selected ? 'bg-blue-50' :
+      fee.isAdmissionFee ? 'bg-purple-50' :
+      fee.isExamMonth ? 'bg-yellow-50' : 'hover:bg-gray-50'
     }`}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <input
-            type="checkbox"
-            checked={fee.selected || false}
-            onChange={() => toggleFeeSelection(courseIdx, fee.id)}
-            className="h-5 w-5 rounded text-blue-600 cursor-pointer"
-          />
-          <div>
-            <div className="font-medium text-gray-900">
-              {fee.month}
-              {fee.courseShortName && (
-                <span className="ml-2 px-1.5 py-0.5 bg-indigo-100 text-indigo-700 rounded text-xs font-bold">{fee.courseShortName}</span>
-              )}
-            </div>
-            <div className="text-sm text-gray-600">{fee.description}</div>
-                        <div className="text-xs text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
-              <span>Type: {fee.type}</span>
-              {fee.isExamMonth && (
-                <span className="px-1.5 py-0.5 bg-yellow-100 text-yellow-800 rounded text-xs">Exam Month</span>
-              )}
-              {fee.isAdmissionFee && (
-                <span className="px-1.5 py-0.5 bg-purple-100 text-purple-800 rounded text-xs font-medium">One-time Fee</span>
-              )}
-                            {(fee.otherFeeRemaining || 0) > 0 && (
-                <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded text-xs font-medium">
-                  Other Fee: {fee.otherFeeName || "Other"} — ₹{fee.otherFeeRemaining} due
-                </span>
-              )}
-            </div>
+      <div className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          checked={fee.selected || false}
+          onChange={() => toggleFeeSelection(courseIdx, fee.id)}
+          aria-label={`Select ${fee.month}`}
+          className="h-4 w-4 rounded text-blue-600 cursor-pointer flex-shrink-0"
+        />
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
+            {fee.month}
+            {fee.courseShortName && (
+              <span className="px-1.5 bg-indigo-100 text-indigo-700 rounded text-xs font-bold">{fee.courseShortName}</span>
+            )}
+            {fee.isExamMonth && <span className="px-1.5 bg-yellow-100 text-yellow-800 rounded text-xs">Exam</span>}
+            {fee.isAdmissionFee && <span className="px-1.5 bg-purple-100 text-purple-800 rounded text-xs">One-time</span>}
           </div>
+          <div className="text-xs text-gray-500 truncate" title={fee.description}>
+            {fee.description}
+            {fee.status === "partial" && ` · Paid ${formatCurrency(fee.paidAmount || 0)} of ${formatCurrency(fee.totalAmount)}`}
+          </div>
+          {(fee.otherFeeRemaining || 0) > 0 && (
+            <div className="text-xs text-purple-700">{fee.otherFeeName || "Other"}: {formatCurrency(fee.otherFeeRemaining)} due</div>
+          )}
+          {fee.selected && inline && willRemain > 0 && (
+            <div className="text-xs text-red-600">{formatCurrency(willRemain)} will be added to next month</div>
+          )}
         </div>
-                <div className="text-right">
-          {(fee.pendingAmount || 0) === 0 && (fee.otherFeeRemaining || 0) > 0 ? (
-            <>
-              <div className="font-bold text-purple-700">
-                {formatCurrency(fee.otherFeeRemaining)}
-                <span className="text-sm font-normal text-purple-500 ml-1">other fee due</span>
-              </div>
-              <div className="text-sm text-green-600">Monthly paid: {formatCurrency(fee.paidAmount || 0)}</div>
-            </>
-          ) : (
-            <>
-              <div className="font-bold text-gray-900">
-                {formatCurrency(fee.pendingAmount || 0)}
-                {fee.status === "partial" && (
-                  <span className="text-sm font-normal text-gray-500 ml-1">remaining</span>
-                )}
-              </div>
-              <div className="text-sm">
-                {fee.status === "partial" ? (
-                  <div className="text-green-600">Already paid: {formatCurrency(fee.paidAmount || 0)}</div>
-                ) : (
-                  <div className="text-red-600">Due: {formatCurrency(fee.pendingAmount || 0)}</div>
-                )}
-              </div>
-              {fee.status === "partial" && (
-                <div className="text-xs text-gray-500 mt-1">Original: {formatCurrency(fee.totalAmount)}</div>
-              )}
-            </>
+        <div className="text-sm font-semibold text-gray-900 whitespace-nowrap">
+          {formatCurrency(otherOnly ? fee.otherFeeRemaining : fee.pendingAmount || 0)}
+        </div>
+        <div className="w-24 flex-shrink-0">
+          {fee.selected && inline && (
+            <input
+              type="number"
+              value={fee.payingAmount || 0}
+              onChange={(e) => handleAmountChange(courseIdx, fee.id, parseFloat(e.target.value) || 0)}
+              onWheel={(e) => e.target.blur()}
+              aria-label={`Amount to pay for ${fee.month}`}
+              className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+              min="0"
+              max={fee.pendingAmount || 0}
+            />
           )}
         </div>
       </div>
 
-      {fee.selected && (
-        <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+      {fee.selected && !inline && (
+        <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
           <div className="text-sm text-gray-600 mb-3">Paying for {fee.month}</div>
 
           {fee.isExamMonth ? (
@@ -225,37 +213,7 @@ const SingleFeeRow = ({ fee, allCourseFeeSchedules, setAllCourseFeeSchedules, to
                 <div className="font-bold text-purple-700">{formatCurrency(fee.paidAmount || 0)}</div>
               </div>
             </div>
-          ) : (
-            <div className="flex items-center space-x-4">
-              <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Amount to Pay</label>
-                <input
-                  type="number"
-                  value={fee.payingAmount || 0}
-                  onChange={(e) => handleAmountChange(courseIdx, fee.id, parseFloat(e.target.value) || 0)}
-                  onWheel={(e) => e.target.blur()}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  min="0"
-                  max={fee.pendingAmount || 0}
-                />
-                <div className="text-xs text-gray-500 mt-1">Max: {formatCurrency(fee.pendingAmount || 0)}</div>
-              </div>
-              <div className="text-sm">
-                <div className="text-gray-600">Remaining: {formatCurrency(fee.pendingAmount)}</div>
-                {fee.status === "partial" && (
-                  <div className="text-green-600">Already paid: {formatCurrency(fee.paidAmount || 0)}</div>
-                )}
-                {fee.payingAmount > 0 && (
-                  <div className="text-red-600 mt-1">
-                    Will remain: {formatCurrency((fee.pendingAmount || 0) - (fee.payingAmount || 0))}
-                    {(fee.pendingAmount || 0) - (fee.payingAmount || 0) > 0 && (
-                      <span className="text-xs ml-1">(added to next month)</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          ) : null}
         </div>
       )}
     </div>
@@ -1449,9 +1407,9 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
               Collect Fee Payment
             </h2>
 
-            <div className="flex flex-col lg:flex-row gap-6">
-              {/* Left Column - Student Search */}
-              <div className="lg:w-1/3">
+            <div className="flex flex-col gap-4">
+              {/* Student Search - hidden once a student is picked */}
+              <div className={selectedStudent ? "hidden" : ""}>
                 <div className="mb-6">
                   <label className="block text-sm font-medium mb-3 text-gray-700">
                     Search for Roll No & Name
@@ -1490,7 +1448,7 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
                 </div>
 
                 {/* Student List */}
-                <div className="border border-gray-200 rounded-xl h-[calc(100vh-300px)] overflow-hidden flex flex-col">
+                <div className="border border-gray-200 rounded-xl h-[60vh] overflow-hidden flex flex-col">
                   <div className="p-4 border-b bg-gray-50">
                     <h3 className="font-medium text-gray-700">Select Student</h3>
                     <p className="text-sm text-gray-500">Click on student to select</p>
@@ -1556,146 +1514,40 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
               </div>
 
               {/* Right Column - Payment Form */}
-              <div className="lg:w-2/3">
+              <div className="w-full">
                 {selectedStudent ? (
-                  <form onSubmit={handlePaymentSubmit} className="space-y-6">
+                  <form onSubmit={handlePaymentSubmit} className="space-y-3">
 
-                    {/* Student Info Card */}
-                    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-5 rounded-xl border border-blue-100">
-  {/* Header row: name + status + close button */}
-  <div className="flex justify-between items-center mb-4 pb-4 border-b border-blue-200/60">
-    <div className="flex items-center gap-3">
-      <div className="h-10 w-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
-        {selectedStudent.fullName?.charAt(0).toUpperCase()}
-      </div>
-      <div>
-        <div className="font-bold text-gray-900 text-lg leading-tight">{selectedStudent.fullName}</div>
-        <div className="text-sm text-gray-500">{selectedStudent.admissionNo}</div>
-      </div>
-    </div>
-    <div className="flex items-center gap-3">
-      <span className={`px-3 py-1.5 text-sm font-bold rounded-full capitalize ${
-  selectedStudent.status?.toLowerCase() === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
-}`}>
-  {selectedStudent.status}
-</span>
-      <button type="button" onClick={() => setSelectedStudent(null)} className="text-gray-400 hover:text-gray-600">
-        <X className="h-5 w-5" />
-      </button>
-    </div>
-  </div>
-
-  {/* Unified field grid */}
-  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-3 text-sm">
-    <div>
-      <div className="text-xs text-gray-500 uppercase tracking-wide">Batch</div>
-      <div className="font-semibold text-gray-900 mt-0.5">{selectedStudent.batch}</div>
-    </div>
-    <div>
-      <div className="text-xs text-gray-500 uppercase tracking-wide">D.O.J</div>
-      <div className="font-semibold text-gray-900 mt-0.5">{formatDate(selectedStudent.dateOfJoining)}</div>
-    </div>
-    <div>
-      <div className="text-xs text-gray-500 uppercase tracking-wide">Father</div>
-      <div className="font-semibold text-gray-900 mt-0.5">{selectedStudent.fatherName}</div>
-    </div>
-    <div className="col-span-2 md:col-span-1">
-      <div className="text-xs text-gray-500 uppercase tracking-wide">Course</div>
-      <div className="font-semibold text-gray-900 mt-0.5 break-words">{selectedStudent.course}</div>
-    </div>
-  </div>
-</div>
-
-                    {/* Date + Receipt + Payment Mode - OUTSIDE fee box */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div>
-                        <label className="block text-sm font-medium mb-2 text-gray-700">Date</label>
-                        <div className="relative">
-                          <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
-                          <input
-                            type="date"
-                            value={paymentDate}
-                            onChange={(e) => setPaymentDate(e.target.value)}
-                            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            required
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-2 text-gray-700">Receipt No</label>
-                        <div className="relative">
-                          <FileText className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
-                          <input
-                            type="text"
-                            value={receiptNo}
-                            onChange={(e) => setReceiptNo(e.target.value.toUpperCase())}
-                            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            required
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-2 text-gray-700">Payment Mode</label>
-                        <select
-                          value={paymentMode}
-                          onChange={(e) => {
-                            const mode = e.target.value;
-                            setPaymentMode(mode);
-                            if (mode === "cash") setPaymentId("");
-                          }}
-                          className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
-                          <option value="cash">Cash</option>
-                          <option value="cheque">Cheque</option>
-                          <option value="bank_transfer">Bank Transfer</option>
-                          <option value="online">Online Payment</option>
-                        </select>
-                      </div>
-
-                      {/* Payment ID - only for non-cash modes */}
-                      {paymentMode !== "cash" && (
-                        <div>
-                          <label className="block text-sm font-medium mb-2 text-gray-700">
-                            {paymentMode === "cheque" ? "Cheque No" : paymentMode === "bank_transfer" ? "Bank Transaction No" : "UPI / Transaction ID"}
-                          </label>
-                          <div className="relative">
-                            <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
-                            <input
-                              type="text"
-                              value={paymentId}
-                              onChange={(e) => setPaymentId(e.target.value)}
-                              placeholder={
-                                paymentMode === "cheque"
-                                  ? "Enter cheque number"
-                                  : paymentMode === "bank_transfer"
-                                  ? "Enter bank reference / transaction no"
-                                  : "Enter UPI ID / transaction ID"
-                              }
-                              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                              required
-                            />
-                          </div>
-                        </div>
-                      )}
+                    {/* Student bar */}
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 bg-blue-50 border border-blue-100 rounded-lg px-4 py-2 text-sm">
+                      <span className="font-bold text-gray-900">{selectedStudent.fullName}</span>
+                      <span className="text-gray-600">{selectedStudent.admissionNo}</span>
+                      <span className="text-gray-600">{selectedStudent.course}</span>
+                      <span className="text-gray-600">{selectedStudent.batch}</span>
+                      <span className="text-gray-600">Father: {selectedStudent.fatherName}</span>
+                      <span className="text-gray-600">DOJ: {formatDate(selectedStudent.dateOfJoining)}</span>
+                      <span className="capitalize font-semibold text-gray-700">{selectedStudent.status}</span>
+                      <button type="button" onClick={() => setSelectedStudent(null)} className="ml-auto flex items-center gap-1 text-blue-600 font-medium">
+                        <X className="h-4 w-4" /> Change student
+                      </button>
                     </div>
 
-                    {/* Fee Table - separate bordered box */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                    <div className="lg:col-span-2 space-y-3 min-w-0">
+{/* Fee Table - separate bordered box */}
                     <div className="border border-gray-200 rounded-lg overflow-hidden">
 
                       
                       
 
                       {/* Header */}
-                      <div className="bg-gray-50 p-4 border-b">
-                        <h3 className="font-semibold text-gray-700">Select Fees to Pay</h3>
-                        <p className="text-sm text-gray-500">Check the fees you want to pay. Enter amount for each selected fee.</p>
-                        <p className="text-sm text-blue-600 mt-1">
-                          💡 If you pay less than the full amount, remaining will be added to next month.
-                        </p>
+                      <div className="bg-gray-50 px-3 py-2 border-b">
+                        <h3 className="font-semibold text-gray-700 text-sm">Select fees to pay</h3>
+                        <p className="text-xs text-blue-600">If you pay less than the full amount, the rest is added to next month.</p>
                       </div>
 
                       {/* Fee Rows */}
-<div className="divide-y divide-gray-100 overflow-y-auto max-h-[285px]">
+<div className="divide-y divide-gray-100 overflow-y-auto max-h-[60vh]">
   {(() => {
   const allFees = allCourseFeeSchedules.flatMap(s => s.fees);
   if (allFees.length === 0) {
@@ -1726,18 +1578,7 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
 })()}
 </div>
 
-                      {/* Total */}
-                      <div className="p-4 bg-gray-50 border-t">
-                        <div className="flex justify-between items-center">
-                          <div className="font-bold text-lg">Total Selected (All Courses)</div>
-                          <div className="font-bold text-lg text-blue-600">{formatCurrency(calculateMonthlyFeesTotal())}</div>
-                        </div>
-                        <div className="text-sm text-gray-500 mt-1">
-                          {allCourseFeeSchedules.reduce((total, s) => total + s.fees.filter(f => f.selected && f.payingAmount > 0).length, 0)} fee(s) selected across all courses
-                        </div>
                       </div>
-
-                    </div>
                     {/* END Fee Table */}
 
                     {/* Other Fees - Dynamic List */}
@@ -1869,73 +1710,124 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
                       />
                     </div> */}
 
-                    {/* Payment Summary */}
-                    <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-xl border border-green-200">
-                      <div className="flex flex-col md:flex-row justify-between items-center">
+                    </div>
+
+                    {/* Right panel */}
+                    <div className="lg:sticky lg:top-4 space-y-3 border border-gray-200 rounded-lg p-3 bg-white">
+                    {/* Date + Receipt + Payment Mode - OUTSIDE fee box */}
+                    <div className="space-y-2">
+                      <div>
+                        <label className="block text-sm font-medium mb-1 text-gray-700">Date</label>
+                        <div className="relative">
+                          <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
+                          <input
+                            type="date"
+                            value={paymentDate}
+                            onChange={(e) => setPaymentDate(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1 text-gray-700">Receipt No</label>
+                        <div className="relative">
+                          <FileText className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
+                          <input
+                            type="text"
+                            value={receiptNo}
+                            onChange={(e) => setReceiptNo(e.target.value.toUpperCase())}
+                            className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-1 text-gray-700">Payment Mode</label>
+                        <select
+                          value={paymentMode}
+                          onChange={(e) => {
+                            const mode = e.target.value;
+                            setPaymentMode(mode);
+                            if (mode === "cash") setPaymentId("");
+                          }}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                          <option value="cash">Cash</option>
+                          <option value="cheque">Cheque</option>
+                          <option value="bank_transfer">Bank Transfer</option>
+                          <option value="online">Online Payment</option>
+                        </select>
+                      </div>
+
+                      {/* Payment ID - only for non-cash modes */}
+                      {paymentMode !== "cash" && (
                         <div>
-                          <h4 className="text-lg font-bold text-gray-900">Payment Summary</h4>
-                          <p className="text-gray-600">Review before submission</p>
-                          <div className="mt-3 text-sm text-gray-700">
-                            <div className="flex justify-between mb-1">
-                              <span>Monthly Fees (All Courses):</span>
-                              <span>{formatCurrency(calculateMonthlyFeesTotal())}</span>
-                            </div>
-                            {otherFeesList.filter(f => parseFloat(f.amount) > 0).length > 0 && (
-                              <div className="flex justify-between mb-1">
-                                <span>Other Fees ({otherFeesList.filter(f => parseFloat(f.amount) > 0).length}):</span>
-                                <span>{formatCurrency(otherFeesList.reduce((sum, f) => sum + (parseFloat(f.amount) || 0), 0))}</span>
-                              </div>
-                            )}
-                            <div className="border-t border-gray-300 mt-2 pt-2 font-semibold">
-                              <div className="flex justify-between">
-                                <span>Total Amount:</span>
-                                <span>{formatCurrency(calculateTotal())}</span>
-                              </div>
-                            </div>
+                          <label className="block text-sm font-medium mb-1 text-gray-700">
+                            {paymentMode === "cheque" ? "Cheque No" : paymentMode === "bank_transfer" ? "Bank Transaction No" : "UPI / Transaction ID"}
+                          </label>
+                          <div className="relative">
+                            <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
+                            <input
+                              type="text"
+                              value={paymentId}
+                              onChange={(e) => setPaymentId(e.target.value)}
+                              placeholder={
+                                paymentMode === "cheque"
+                                  ? "Enter cheque number"
+                                  : paymentMode === "bank_transfer"
+                                  ? "Enter bank reference / transaction no"
+                                  : "Enter UPI ID / transaction ID"
+                              }
+                              className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                              required
+                            />
                           </div>
                         </div>
-                        <div className="text-right mt-4 md:mt-0">
-                          <div className="text-3xl font-bold text-green-600">{formatCurrency(calculateTotal())}</div>
-                          <div className="text-sm text-gray-500">Total payable amount</div>
+                      )}
+                    </div>
+
+                    {/* Payment Summary */}
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-gray-700">
+                      <div className="flex justify-between">
+                        <span>{allCourseFeeSchedules.reduce((total, s) => total + s.fees.filter(f => f.selected && f.payingAmount > 0).length, 0)} fee(s) selected</span>
+                        <span>{formatCurrency(calculateMonthlyFeesTotal())}</span>
+                      </div>
+                      {otherFeesList.filter(f => parseFloat(f.amount) > 0).length > 0 && (
+                        <div className="flex justify-between">
+                          <span>Other fees ({otherFeesList.filter(f => parseFloat(f.amount) > 0).length})</span>
+                          <span>{formatCurrency(otherFeesList.reduce((sum, f) => sum + (parseFloat(f.amount) || 0), 0))}</span>
                         </div>
+                      )}
+                      <div className="flex justify-between items-center border-t border-green-200 mt-2 pt-2">
+                        <span className="font-semibold">Total</span>
+                        <span className="text-2xl font-bold text-green-600">{formatCurrency(calculateTotal())}</span>
                       </div>
                     </div>
 
                     {/* Submit */}
-                    <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t">
+                    <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => setSelectedStudent(null)}
-                        className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                        className="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
                       >
-                        Clear Selection
+                        Clear
                       </button>
                       <button
                         type="submit"
-                        className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                        className="flex-1 px-3 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                       >
                         <CheckCircle className="h-5 w-5" />
                         <span className="font-semibold">Submit Payment</span>
                       </button>
                     </div>
 
+                    </div>
+                    </div>
+
                   </form>
-                ) : (
-                  <div className="text-center py-12 md:py-20">
-                    <div className="inline-flex items-center justify-center h-20 w-20 bg-blue-100 rounded-full mb-6">
-                      <User className="h-10 w-10 text-blue-600" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-3">Select a Student</h3>
-                    <p className="text-gray-600 max-w-md mx-auto">
-                      Choose a student from the list on the left to record their fee payment
-                    </p>
-                    <div className="mt-6 text-sm text-gray-500">
-                      <ChevronLeft className="inline h-4 w-4 mr-1" />
-                      Click on a student from the list
-                      <ChevronRight className="inline h-4 w-4 ml-1" />
-                    </div>
-                  </div>
-                )}
+                ) : null}
               </div>
             </div>
           </div>
