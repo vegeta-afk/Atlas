@@ -273,18 +273,7 @@ const hasScholarship = req.body.hasScholarship === true || req.body.hasScholarsh
       photoUrl = result.secure_url;
     }
 
-    // Check duplicate admission number
-    if (req.body.admissionNo) {
-      const existing = await Admission.findOne({
-        admissionNo: req.body.admissionNo,
-      });
-      if (existing) {
-        return res.status(400).json({
-          success: false,
-          message: "Admission number already exists",
-        });
-      }
-    }
+    
 
     // Create admission data
     const admissionData = {

@@ -17,6 +17,20 @@ const ADMIN_ONLY  = ["admin"];
 
 router.post('/repair-teacher-batches', authorize('admin'), admissionController.repairTeacherBatches);
 
+router.get("/next-number", authorize(...READ_ROLES), async (req, res) => {
+  try {
+    const Admission = require("../models/Admission");
+    const year = new Date().getFullYear();
+    const last = await Admission.findOne({ admissionNo: new RegExp(`^${year}`) })
+      .sort({ admissionNo: -1 })
+      .select("admissionNo");
+    const next = last ? parseInt(last.admissionNo.slice(-4), 10) + 1 : 1;
+    res.json({ success: true, admissionNo: `${year}${String(next).padStart(4, "0")}` });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
 router.get("/approved", authorize(...READ_ROLES), async (req, res) => {
   try {
     const Admission = require("../models/Admission");

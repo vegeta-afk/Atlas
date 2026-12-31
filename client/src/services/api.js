@@ -85,6 +85,7 @@ export const admissionAPI = {
   // CRUD Operations
   getAdmissions: (params) => api.get("/admissions", { params }),
   getAdmission: (id) => api.get(`/admissions/${id}`),
+  getNextNumber: () => api.get("/admissions/next-number"),
   createAdmission: (data) => {
   if (data instanceof FormData) {
     return api.post("/admissions", data, {

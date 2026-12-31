@@ -82,9 +82,7 @@ const loggedInUser = JSON.parse(localStorage.getItem("user"));
 
   const [formData, setFormData] = useState({
     // Admission Details
-    admissionNo: `${new Date().getFullYear()}${Math.floor(
-  1000 + Math.random() * 9000
-)}`,
+    admissionNo: "",
     admissionBy: loggedInUser?.name || "Admin",
     admissionDate: new Date().toISOString().split("T")[0],
     enquiryNo: "",
@@ -144,8 +142,20 @@ const loggedInUser = JSON.parse(localStorage.getItem("user"));
     finalTotalFee: 0,
     finalMonthlyFee: 0,
     scholarshipDocuments: [],
-    // ============================================
   });
+
+    const loadNextNumber = async () => {
+    try {
+      const { data } = await admissionAPI.getNextNumber();
+      setFormData((prev) => ({ ...prev, admissionNo: data.admissionNo }));
+    } catch (err) {
+      console.error("Failed to get admission number:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadNextNumber();
+  }, []);
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -993,9 +1003,7 @@ if (formData.aadharNumber && formData.aadharNumber.length !== 12) {
 
   const handleReset = () => {
     setFormData({
-      admissionNo: `${new Date().getFullYear()}${Math.floor(
-  1000 + Math.random() * 9000
-)}`,
+      admissionNo: "",
       admissionBy: loggedInUser?.name || "Admin",
       admissionDate: new Date().toISOString().split("T")[0],
       enquiryNo: "",
@@ -1041,6 +1049,7 @@ if (formData.aadharNumber && formData.aadharNumber.length !== 12) {
       finalMonthlyFee: 0,
       scholarshipDocuments: [],
     });
+    loadNextNumber();
     setStudentPhoto(null);
     setPhotoPreview(null);
     setErrors({});
