@@ -2624,12 +2624,14 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
       </div>
 
         <button
-        onClick={exportFeeRegister}
-        disabled={regLoading || filteredRegisterData.length === 0}
-        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-semibold flex items-center gap-2 disabled:opacity-50"
-      >
-        <Download size={16} /> Export Excel
-      </button>
+  onClick={exportFeeRegister}
+  disabled={regLoading || filteredRegisterData.length === 0}
+  title="Export Excel"
+  aria-label="Export Excel"
+  className="h-[38px] w-[38px] bg-green-600 hover:bg-green-700 text-white rounded-lg flex items-center justify-center disabled:opacity-50"
+>
+  <Download size={18} />
+</button>
     </div>
 
     {/* Table */}
