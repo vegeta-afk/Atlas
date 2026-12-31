@@ -1,6 +1,7 @@
 const Enquiry = require("../models/Enquiry");
 const Admission = require("../models/Admission");
 const asyncHandler = require("express-async-handler");
+const CallLog = require("../models/CallLog");
 
 // @desc    Get all enquiries
 // @route   GET /api/enquiries
@@ -177,11 +178,16 @@ const updateStatus = asyncHandler(async (req, res) => {
     throw new Error("Enquiry not found");
   }
 
+  const isResetFromFollowUp = enquiry.status === "follow_up" && status === "new";
   enquiry.status = status;
   if (followUpDate) enquiry.followUpDate = followUpDate;
   enquiry.updatedBy = req.user.id;
 
   await enquiry.save();
+
+    if (isResetFromFollowUp) {
+    await CallLog.deleteMany({ studentId: enquiry._id, studentType: "enquiry" });
+  }
 
   res.status(200).json({
     success: true,

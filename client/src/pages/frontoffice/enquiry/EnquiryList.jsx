@@ -345,7 +345,7 @@ const basePath = location.pathname.startsWith("/admin") ? "/admin" : "/faculty";
   };
 
   const handleResetToNew = (enquiry) => {
-    if (window.confirm(`Reset ${enquiry.applicantName}'s enquiry to New?`)) {
+        if (window.confirm(`Reset ${enquiry.applicantName}'s enquiry to New? Its call logs will be permanently deleted if it is in Follow Up.`)) {
       updateEnquiryStatus(enquiry._id, "new");
     }
   };
