@@ -497,14 +497,8 @@ const handleRegisterDelete = async (receiptNo, studentId) => {
   }
 };
 
-  const generateReceiptNo = () => {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
-  return `RCPT${year}${month}${day}${Date.now() % 100000}${rand}`;
-};
+    const generateReceiptNo = () =>
+    `IITRCPT${new Date().getFullYear()}${String(Date.now() % 1000000).padStart(6, "0")}`;
 
   const DISCONTINUED_STATUSES = ['cancelled', 'canceled', 'discontinued'];
   const isDiscontinuedStatus = (status) =>
