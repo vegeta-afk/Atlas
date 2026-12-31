@@ -2534,10 +2534,14 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
         Fee Collection Register
       </h2>
       <p className="text-gray-600 mt-1">Complete record of every fee submitted</p>
+      <p className="text-xs text-gray-400 mt-1">
+  Double-click a row to verify the fee. <CheckCheck size={14} className="inline text-green-600" /> means verified.
+</p>
     </div>
+    
 
     {/* Filters bar */}
-    <div className="p-4 bg-gray-50 border-b flex flex-wrap gap-3 items-end">
+    <div className="p-4 bg-gray-50 border-b flex flex-wrap gap-2 items-end">
       <div>
         <label className="text-xs font-medium text-gray-500 block mb-1">Search Name</label>
         <input
@@ -2618,7 +2622,7 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
         />
       </div>
 
-            <button
+        <button
         onClick={exportFeeRegister}
         disabled={regLoading || filteredRegisterData.length === 0}
         className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-semibold flex items-center gap-2 disabled:opacity-50"
@@ -2667,6 +2671,7 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
                 <td className="px-4 py-3 text-sm font-semibold whitespace-nowrap">
   <span className={record.verified ? "text-green-600" : "text-gray-900"}>
     {record.receiptNo}
+    {record.verified && <CheckCheck size={16} className="inline ml-1" />}
   </span>
 </td>
                 <td className="px-4 py-3 text-sm text-gray-700 whitespace-nowrap">
