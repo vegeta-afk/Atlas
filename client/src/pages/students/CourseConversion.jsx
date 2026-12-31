@@ -503,6 +503,10 @@ const getConversionPreview = async () => {
                     <p className="font-semibold text-gray-900">{selectedStudent.name}</p>
                   </div>
                   <div>
+  <p className="text-xs text-gray-500">Student ID</p>
+  <p className="font-semibold text-gray-900">{selectedStudent.rollNo}</p>
+</div>
+                  <div>
                     <p className="text-xs text-blue-600">Current Course</p>
                     <p className="font-semibold text-gray-900">{selectedStudent.courseName}</p>
                   </div>
