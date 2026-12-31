@@ -28,6 +28,7 @@ const FeeManagement = ({ studentId, student, course, additionalCourseIndex, onFe
   const [loading, setLoading] = useState(false);
   const [courseShortNames, setCourseShortNames] = useState({});
   const [courseDetailsMap, setCourseDetailsMap] = useState({});
+    const [paymentModeFilter, setPaymentModeFilter] = useState("All");
   const [otherFeesOptions, setOtherFeesOptions] = useState([]);
     const [paymentData, setPaymentData] = useState({
     monthNumber: "",
@@ -2417,10 +2418,13 @@ for (const ph of (admStudent?.paymentHistory || [])) {
   const mainFeeTypes = ["Monthly Fee", "Exam Fee", "Admission Fee"];
   const feeTypeOptions = [...new Set(allRegisterRows.map((r) => r.feeType))];
   const hasOtherFees = feeTypeOptions.some((type) => !mainFeeTypes.includes(type));
+    const paymentModeOptions = [...new Set(allRegisterRows.map((r) => r.paymentMode).filter(Boolean))];
   const feeRegisterRows = allRegisterRows.filter((r) => {
-    if (feeTypeFilter === "All") return true;
-    if (feeTypeFilter === "AllOther") return !mainFeeTypes.includes(r.feeType);
-    return r.feeType === feeTypeFilter;
+    const typeMatches =
+      feeTypeFilter === "All" ||
+      (feeTypeFilter === "AllOther" ? !mainFeeTypes.includes(r.feeType) : r.feeType === feeTypeFilter);
+    const modeMatches = paymentModeFilter === "All" || r.paymentMode === paymentModeFilter;
+    return typeMatches && modeMatches;
   });
 
   const exportFeeRegisterToExcel = () => {
@@ -2431,7 +2435,6 @@ for (const ph of (admStudent?.paymentHistory || [])) {
       "Receipt No": r.receiptNo,
       "Roll No": r.rollNo,
       "Student Name": r.studentName,
-      "Course": r.course,
       "Batch Time": r.batchTime,
       "Faculty": r.faculty,
       "Fee Type": r.feeType,
@@ -2447,7 +2450,7 @@ for (const ph of (admStudent?.paymentHistory || [])) {
     });
 
     const sheet = XLSX.utils.json_to_sheet(rows);
-    sheet["!cols"] = [14, 16, 14, 24, 12, 20, 20, 18, 10, 15, 20, 20, 10].map((wch) => ({ wch }));
+    sheet["!cols"] = [14, 16, 14, 24, 20, 20, 18, 10, 15, 20, 20, 10].map((wch) => ({ wch }));
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "Fee Register");
 
@@ -2700,6 +2703,18 @@ for (const ph of (admStudent?.paymentHistory || [])) {
           ))}
         </select>
 
+                <select
+          value={paymentModeFilter}
+          onChange={(e) => setPaymentModeFilter(e.target.value)}
+          aria-label="Filter by payment mode"
+          className="ml-2 px-2 py-1.5 text-sm border border-gray-300 rounded-lg bg-white text-gray-700"
+        >
+          <option value="All">All Payment Modes</option>
+          {paymentModeOptions.map((mode) => (
+            <option key={mode} value={mode}>{formatPaymentMode(mode)}</option>
+          ))}
+        </select>
+
                 <button
           type="button"
           onClick={exportFeeRegisterToExcel}
@@ -2713,7 +2728,7 @@ for (const ph of (admStudent?.paymentHistory || [])) {
       <table className="min-w-full">
         <thead>
           <tr style={{ backgroundColor: '#7B1C1C' }}>
-            {['Date', 'Receipt No', 'Roll No', 'Student Name', 'Course', 'Batch Time', 'Submitted By', 'Fee Type', 'Amount'].map(h => (
+            {['Date', 'Receipt No', 'Roll No', 'Student Name', 'Payment Mode', 'Batch Time', 'Submitted By', 'Fee Type', 'Amount'].map(h => (
               <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-white uppercase tracking-wider whitespace-nowrap">
                 {h}
               </th>
