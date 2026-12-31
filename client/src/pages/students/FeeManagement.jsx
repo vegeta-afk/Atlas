@@ -2550,7 +2550,7 @@ for (const ph of (admStudent?.paymentHistory || [])) {
             title="Toggle Fee View"
           >
             <FileText size={16} />
-            {showFeeRegister ? "Fee Schedule" : "Fee Register"}
+            {showFeeRegister ? "Fee Schedule" : "Fee Summary"}
           </button>
 
           <button
