@@ -457,9 +457,9 @@ const getConversionPreview = async () => {
                           <p className="text-gray-500">Paid Amount</p>
                           <p className="font-semibold text-green-600">{formatCurrency(student.paidAmount)}</p>
                         </div>
-                        <div>
-  <p className="text-xs text-red-600">Balance Amount</p>
-  <p className="font-semibold text-red-600">{formatCurrency(selectedStudent.balanceAmount)}</p>
+                        <div className="p-2 bg-gray-50 rounded-lg">
+  <p className="text-gray-500">Balance Amount</p>
+  <p className="font-semibold text-red-600">{formatCurrency(student.balanceAmount)}</p>
 </div>
                       </div>
                     </button>
@@ -510,6 +510,10 @@ const getConversionPreview = async () => {
                     <p className="text-xs text-blue-600">Current Month</p>
                     <p className="font-semibold text-blue-600">{selectedStudent.currentMonth}</p>
                   </div>
+                  <div>
+  <p className="text-xs text-red-600">Balance Amount</p>
+  <p className="font-semibold text-red-600">{formatCurrency(selectedStudent.balanceAmount)}</p>
+</div>
                   <div>
                     <p className="text-xs text-blue-600">Paid Amount</p>
                     <p className="font-semibold text-green-600">{formatCurrency(selectedStudent.paidAmount)}</p>
@@ -599,6 +603,10 @@ const getConversionPreview = async () => {
                         <span className="text-gray-500">Paid Amount:</span>
                         <span className="font-semibold text-green-600">{formatCurrency(selectedStudent.paidAmount)}</span>
                       </div>
+                      <div className="flex justify-between py-2">
+  <span className="text-gray-500">Balance Amount:</span>
+  <span className="font-semibold text-red-600">{formatCurrency(selectedStudent.balanceAmount)}</span>
+</div>
                     </div>
                   </div>
 

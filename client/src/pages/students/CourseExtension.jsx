@@ -548,6 +548,10 @@ setExtensionStartDate("");
                     <p className="font-semibold text-gray-900">{selectedStudent.courseName}</p>
                   </div>
                   <div>
+  <p className="text-xs text-red-600">Balance Amount</p>
+  <p className="font-semibold text-red-600">{formatCurrency(selectedStudent.balanceAmount)}</p>
+</div>
+                  <div>
                     <p className="text-xs text-green-600">Paid Amount</p>
                     <p className="font-semibold text-green-600">{formatCurrency(selectedStudent.paidAmount)}</p>
                   </div>
