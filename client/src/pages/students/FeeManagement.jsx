@@ -2421,7 +2421,7 @@ for (const ph of (admStudent?.paymentHistory || [])) {
     ...otherFeesOptions.map((f) => f.name),
     ...allRegisterRows.map((r) => r.feeType),
   ])];
-    const paymentModeOptions = [...new Set(allRegisterRows.map((r) => r.paymentMode).filter(Boolean))];
+    const paymentModeOptions = ["cash", "cheque", "bank_transfer", "online"];
   const feeRegisterRows = allRegisterRows.filter((r) => {
     const typeMatches =
       feeTypeFilter === "All" || r.feeType === feeTypeFilter;
