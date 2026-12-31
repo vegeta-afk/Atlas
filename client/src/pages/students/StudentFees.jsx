@@ -18,7 +18,8 @@ import {
   Check,
   Plus,
   Minus,
-  Trash2
+  Trash2,
+  CheckCheck,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 
