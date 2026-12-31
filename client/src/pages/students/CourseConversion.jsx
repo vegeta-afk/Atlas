@@ -405,7 +405,7 @@ const getConversionPreview = async () => {
                 <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search by name, roll no, or admission no..."
+                  placeholder="Type name, roll no, or admission n to find student"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
@@ -457,6 +457,10 @@ const getConversionPreview = async () => {
                           <p className="text-gray-500">Paid Amount</p>
                           <p className="font-semibold text-green-600">{formatCurrency(student.paidAmount)}</p>
                         </div>
+                        <div>
+  <p className="text-xs text-red-600">Balance Amount</p>
+  <p className="font-semibold text-red-600">{formatCurrency(selectedStudent.balanceAmount)}</p>
+</div>
                       </div>
                     </button>
                   ))}

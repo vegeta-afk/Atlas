@@ -3,6 +3,16 @@ const Course   = require("../models/Course");
 const mongoose = require("mongoose");
 const { generateConvertedFeeSchedule } = require("../utils/feeGenerator");
 
+const getBalance = (s) => {
+  const fees = [
+    ...(s.feeSchedule || []),
+    ...(s.additionalCourses || []).flatMap((c) => c.feeSchedule || []),
+  ].filter((f) => f.status !== "suspended");
+  const total = fees.reduce((a, f) => a + (f.totalFee || 0), 0) + (s.admissionFee || 0);
+  const paid = fees.reduce((a, f) => a + (f.paidAmount || 0), 0) + (s.admissionFeePaidAmount || 0);
+  return Math.max(0, total - paid);
+};
+
 exports.testRoute = (req, res) => {
   res.json({ success: true, message: "Course conversion routes are working!", time: new Date().toISOString() });
 };
@@ -39,7 +49,7 @@ exports.getEligibleStudents = async (req, res) => {
 
     const students = await Student.find(filter)
       .populate("courseCode", "courseFullName duration")
-      .select("studentId fullName course admissionDate feeSchedule paidAmount balanceAmount")
+      .select("studentId fullName course admissionDate feeSchedule paidAmount balanceAmount admissionFee admissionFeePaidAmount additionalCourses")
       .limit(20);
 
     const formattedStudents = students.map(student => {
@@ -54,7 +64,7 @@ exports.getEligibleStudents = async (req, res) => {
         courseDuration: student.courseCode?.duration || "N/A",
         admissionDate: student.admissionDate,
         currentMonth, paidMonths: paidEntries.length,
-        paidAmount, balanceAmount: student.balanceAmount || 0,
+        paidAmount, balanceAmount: getBalance(student),
       };
     });
 

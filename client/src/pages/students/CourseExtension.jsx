@@ -499,6 +499,10 @@ setExtensionStartDate("");
                           <p className="text-gray-500">Paid Amount</p>
                           <p className="font-semibold text-green-600">{formatCurrency(student.paidAmount)}</p>
                         </div>
+                        <div className="p-2 bg-gray-50 rounded-lg">
+  <p className="text-gray-500">Balance Amount</p>
+  <p className="font-semibold text-red-600">{formatCurrency(student.balanceAmount)}</p>
+</div>
                       </div>
                     </button>
                   ))}

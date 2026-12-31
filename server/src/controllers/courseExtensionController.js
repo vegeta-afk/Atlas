@@ -7,6 +7,19 @@ const { Batch } = require("../models/Setup");
 const { generateFeeSchedule } = require("../utils/feeGenerator");
 const mongoose = require("mongoose");
 const { generateFeeScheduleWithScholarship } = require("../utils/feeGenerator");
+
+
+const getBalance = (s) => {
+  const fees = [
+    ...(s.feeSchedule || []),
+    ...(s.additionalCourses || []).flatMap((c) => c.feeSchedule || []),
+  ].filter((f) => f.status !== "suspended");
+  const total = fees.reduce((a, f) => a + (f.totalFee || 0), 0) + (s.admissionFee || 0);
+  const paid = fees.reduce((a, f) => a + (f.paidAmount || 0), 0) + (s.admissionFeePaidAmount || 0);
+  return Math.max(0, total - paid);
+};
+
+
 // @desc    Get eligible students for extension
 // @route   GET /api/course-extension/eligible-students
 // @access  Private (Admin)
@@ -25,7 +38,7 @@ exports.getEligibleStudents = async (req, res) => {
 
     // ✅ FIXED: removed .populate("courseCode") - courseCode is String type, cannot be populated
     const students = await Student.find(filter)
-      .select("studentId fullName course admissionDate feeSchedule paidAmount balanceAmount enrolledBatches additionalCourses facultyAllot batchTime")
+            .select("studentId fullName course admissionDate feeSchedule paidAmount balanceAmount enrolledBatches additionalCourses facultyAllot batchTime admissionFee admissionFeePaidAmount")
       .limit(20);
 
     const formattedStudents = students.map(student => {
@@ -60,7 +73,7 @@ exports.getEligibleStudents = async (req, res) => {
         currentMonth,
         paidMonths: paidEntries.length,
         paidAmount: totalPaid,
-        balanceAmount: student.balanceAmount || 0,
+        balanceAmount: getBalance(student),
         enrolledBatches: student.enrolledBatches || [],
         hasAdditionalCourses: (student.additionalCourses?.length || 0) > 0
       };
