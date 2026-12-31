@@ -317,6 +317,10 @@ const handleSubmit = async (e) => {
     return found?.displayName || found?.batchName || batch;
   };
 
+    const loggedInUser = JSON.parse(
+    sessionStorage.getItem("user") || localStorage.getItem("user") || "{}"
+  );
+
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       {/* Header */}
@@ -485,7 +489,7 @@ const handleSubmit = async (e) => {
                 <div>
                   <p className="text-xs text-indigo-600 font-medium">User Name</p>
                   <p className="font-semibold text-gray-800">
-                    {formData.previousTeacher ? `ADMIN ${formData.previousTeacher.split(" ").pop()}` : "ADMIN"}
+                    {loggedInUser.fullName || loggedInUser.name || "Admin"}
                   </p>
                 </div>
                 <div>
