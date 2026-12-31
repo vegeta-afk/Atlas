@@ -117,7 +117,7 @@ const CountdownReport = () => {
         setFilters(filters || { courses: [], faculties: [], batches: [] });
         setPagination({
           page: currentPage || 1,
-          limit: count || pagination.limit,
+          limit: pagination.limit,
           total: total || 0,
           totalPages: totalPages || 1,
         });

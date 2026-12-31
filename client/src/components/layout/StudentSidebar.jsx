@@ -51,6 +51,29 @@ const StudentSidebar = ({ isOpen, onClose }) => {
         })}
         {/* logout button unchanged */}
       </nav>
+            {/* Logout button at bottom */}
+      <div style={{ padding: "16px", borderTop: "1px solid #e5e7eb", marginTop: "auto" }}>
+        <button
+          onClick={handleLogout}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            width: "100%",
+            padding: "10px 12px",
+            background: "none",
+            border: "1px solid #fee2e2",
+            borderRadius: "8px",
+            color: "#ef4444",
+            cursor: "pointer",
+            fontSize: "14px",
+            fontWeight: "500",
+          }}
+        >
+          <LogOut size={16} />
+          Logout
+        </button>
+      </div>
     </aside>
   );
 };

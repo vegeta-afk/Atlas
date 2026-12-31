@@ -1,18 +1,20 @@
 // utils/sendEmail.js
-const { Resend } = require("resend");
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 const sendEmail = async ({ to, subject, html }) => {
-  const { error } = await resend.emails.send({
-    from: "IIT Computer Institute <onboarding@resend.dev>", // swap once you verify your own domain
-    to,
-    subject,
-    html,
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: "IIT Computer Institute", email: process.env.MAIL_FROM },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+    }),
   });
 
-  if (error) {
-    throw new Error(error.message || "Failed to send email");
-  }
+  if (!res.ok) throw new Error(`Brevo ${res.status}: ${await res.text()}`);
 };
 
 module.exports = sendEmail;
