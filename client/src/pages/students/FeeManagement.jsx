@@ -2674,7 +2674,7 @@ for (const ph of (admStudent?.paymentHistory || [])) {
     <>
       <div className="flex items-center gap-2 px-4 py-2 bg-blue-50 border-b">
         <FileText size={14} className="text-blue-600" />
-        <span className="text-sm font-medium text-blue-700">Fee Register</span>
+        <span className="text-sm font-medium text-blue-700">Fee Summary</span>
         <span className="text-xs text-blue-400 ml-1">— all payments for this student</span>
 
                 <button
