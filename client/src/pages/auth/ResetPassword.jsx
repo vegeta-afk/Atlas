@@ -36,7 +36,7 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
       <form onSubmit={submit} className="w-full max-w-sm bg-white p-6 rounded-xl shadow-md space-y-4">
-        <h1 className="text-xl font-semibold">New password updated</h1>
+        <h1 className="text-xl font-semibold">Password updated succesfully</h1>
         {!done && (
           <>
                         <div className="relative">
