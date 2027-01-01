@@ -36,7 +36,7 @@ const MaterialIssue = () => {
 
   // ── New: student-form style issue flow ──
   const [selectedStudentId, setSelectedStudentId] = useState(null);
-  const [issueDate, setIssueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString("en-CA"));
   const [userName, setUserName] = useState(() => {
     try {
       const stored = JSON.parse(localStorage.getItem("user") || "null");
@@ -666,22 +666,11 @@ const MaterialIssue = () => {
                   <div className="issue-form-row">
                     <div className="issue-form-field">
                       <label>Date Issue Material</label>
-                      <input
-                        type="date"
-                        className="issue-input"
-                        value={issueDate}
-                        onChange={(e) => setIssueDate(e.target.value)}
-                      />
+                      <div className="static-value">{formatDate(issueDate)}</div>
                     </div>
                     <div className="issue-form-field">
                       <label>User Name</label>
-                      <input
-                        type="text"
-                        className="issue-input issue-input-username"
-                        value={userName}
-                        onChange={(e) => setUserName(e.target.value)}
-                        placeholder="e.g. Admin Anil"
-                      />
+                      <div className="static-value">{userName || "—"}</div>
                     </div>
                   </div>
 
