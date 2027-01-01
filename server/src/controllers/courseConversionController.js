@@ -360,6 +360,7 @@ const oldPaidAmount = student.paidAmount || 0;
       conversionDate: new Date(),
       reason: conversionReason,
       convertedBy: convertedBy || req.user?.id,
+        requestedByName: req.requestedByName || req.user?.fullName,    
       oldTotalFee: oldTotalFee, 
       newTotalFee: newTotalCourseFee,
       oldPaidAmount: oldPaidAmount,

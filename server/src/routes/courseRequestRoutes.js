@@ -40,7 +40,7 @@ const runController = async (handler, req, body) => {
       return this;
     },
   };
-  await handler({ body, user: req.user, params: {}, query: {} }, res);
+  await handler({ body, user: req.user, requestedByName: req.requestedByName, params: {}, query: {} }, res);
   return { statusCode, payload };
 };
 
@@ -64,6 +64,8 @@ router.put("/:id/approve", authorize("admin"), async (req, res) => {
 
     const body = { ...request.body };
     delete body.convertedBy; // record the approving admin
+
+    req.requestedByName = request.requestedByName;
 
     const { statusCode, payload } = await runController(handler, req, body);
 

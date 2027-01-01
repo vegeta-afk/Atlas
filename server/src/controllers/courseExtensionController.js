@@ -315,6 +315,7 @@ originalMonthlyFee: parseFloat(newCourse.monthlyFee) || 0,
       extensionDate: new Date(),
       reason: extensionReason,
       extendedBy: req.user?.id,
+      requestedByName: req.requestedByName || req.user?.fullName,      
       additionalFees: additionalFees,
       newTotalFee: newTotalFee,
     });
