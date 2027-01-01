@@ -21,11 +21,12 @@ router.get("/next-number", authorize(...READ_ROLES), async (req, res) => {
   try {
     const Admission = require("../models/Admission");
     const year = new Date().getFullYear();
-    const last = await Admission.findOne({ admissionNo: new RegExp(`^${year}`) })
-      .sort({ admissionNo: -1 })
-      .select("admissionNo");
-    const next = last ? parseInt(last.admissionNo.slice(-4), 10) + 1 : 1;
-    res.json({ success: true, admissionNo: `${year}${String(next).padStart(4, "0")}` });
+        const [top] = await Admission.aggregate([
+      { $match: { admissionNo: /^\d{8}$/ } },
+      { $group: { _id: null, max: { $max: { $substrCP: ["$admissionNo", 4, 4] } } } },
+    ]);
+    const serial = top ? parseInt(top.max, 10) + 1 : 1;
+    res.json({ success: true, admissionNo: `${year}${String(serial).padStart(4, "0")}` });
   } catch (error) {
     res.status(500).json({ success: false, message: "Server error" });
   }

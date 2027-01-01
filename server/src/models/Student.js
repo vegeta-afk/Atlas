@@ -408,23 +408,15 @@ otherFeeDate: Date,
   }
 );
 
-// Auto-generate student ID
+// Auto-generate student ID: current year + serial that never resets
 studentSchema.pre("save", async function (next) {
   if (this.isNew) {
-    const year = new Date().getFullYear();
-    const lastStudent = await this.constructor.findOne(
-      { studentId: new RegExp(`^${year}`) },
-      { studentId: 1 },
-      { sort: { studentId: -1 } }
-    );
-
-    let nextNumber = 1;
-    if (lastStudent && lastStudent.studentId) {
-      const lastNumber = parseInt(lastStudent.studentId.slice(-4));
-      nextNumber = lastNumber + 1;
-    }
-
-    this.studentId = `${year}${nextNumber.toString().padStart(4, "0")}`;
+    const [top] = await this.constructor.aggregate([
+      { $match: { studentId: /^\d{8}$/ } },
+      { $group: { _id: null, max: { $max: { $substrCP: ["$studentId", 4, 4] } } } },
+    ]);
+    const serial = top ? parseInt(top.max, 10) + 1 : 1;
+    this.studentId = `${new Date().getFullYear()}${String(serial).padStart(4, "0")}`;
   }
   next();
 });

@@ -321,23 +321,15 @@ scholarship: {
   }
 );
 
-// Auto-generate admission number
+// Auto-generate admission number: current year + serial that never resets
 admissionSchema.pre("save", async function (next) {
   if (this.isNew) {
-    const year = new Date().getFullYear();
-    const lastAdmission = await this.constructor.findOne(
-      { admissionNo: new RegExp(`^${year}`) },
-      { admissionNo: 1 },
-      { sort: { admissionNo: -1 } }
-    );
-
-    let nextNumber = 1;
-    if (lastAdmission && lastAdmission.admissionNo) {
-      const lastNumber = parseInt(lastAdmission.admissionNo.slice(-4));
-      nextNumber = lastNumber + 1;
-    }
-
-    this.admissionNo = `${year}${nextNumber.toString().padStart(4, "0")}`;
+    const [top] = await this.constructor.aggregate([
+      { $match: { admissionNo: /^\d{8}$/ } },
+      { $group: { _id: null, max: { $max: { $substrCP: ["$admissionNo", 4, 4] } } } },
+    ]);
+    const serial = top ? parseInt(top.max, 10) + 1 : 1;
+    this.admissionNo = `${new Date().getFullYear()}${String(serial).padStart(4, "0")}`;
   }
   next();
 });
