@@ -27,6 +27,16 @@ const getCourseDataMap = async (students) => {
 // ============================================================
 // COUNTDOWN REPORT
 // ============================================================
+// A course ends on the last day of its last fee month
+const getCourseEndDate = (feeSchedule, startDate, duration) => {
+  const dueDates = (feeSchedule || []).map((f) => new Date(f.dueDate)).filter((d) => !isNaN(d));
+  const start = new Date(startDate);
+  const lastMonth = dueDates.length
+    ? new Date(Math.max(...dueDates))
+    : new Date(start.getFullYear(), start.getMonth() + (parseInt(duration) || 12) - 1, 1);
+  return new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0);
+};
+
 exports.getCountdownReport = async (req, res) => {
   try {
     console.log("📊 Generating countdown report...");
@@ -77,19 +87,7 @@ exports.getCountdownReport = async (req, res) => {
         if (student.admissionDate && (courseData?.duration || student.feeSchedule?.length > 0)) {
   const startDate = new Date(student.admissionDate);
 
-  let courseEndDate;
-  if (student.feeSchedule?.length > 0) {
-    // Use the actual last fee month's due date
-    const lastMonth = student.feeSchedule.reduce((max, f) =>
-      (!max || new Date(f.dueDate) > new Date(max.dueDate)) ? f : max
-    , null);
-    courseEndDate = new Date(lastMonth.dueDate);
-  } else {
-    // Fallback: no fee schedule yet, use Course.duration
-    const durationMonths = parseInt(courseData.duration) || 12;
-    courseEndDate = new Date(startDate);
-    courseEndDate.setMonth(startDate.getMonth() + durationMonths);
-  }
+  const courseEndDate = getCourseEndDate(student.feeSchedule, startDate, courseData?.duration);
 
           const daysLeft = Math.ceil((courseEndDate - today) / (1000 * 60 * 60 * 24));
 
@@ -131,8 +129,7 @@ exports.getCountdownReport = async (req, res) => {
           if (!duration || !student.admissionDate) return;
 
           const startDate = new Date(student.admissionDate);
-          const courseEndDate = new Date(startDate);
-          courseEndDate.setMonth(startDate.getMonth() + duration);
+          const courseEndDate = getCourseEndDate(ac.feeSchedule, ac.startDate || startDate, duration);
 
           const daysLeft = Math.ceil((courseEndDate - today) / (1000 * 60 * 60 * 24));
 
@@ -444,16 +441,7 @@ exports.exportCountdownReport = async (req, res) => {
       if (student.admissionDate && (courseData?.duration || student.feeSchedule?.length > 0)) {
         const startDate = new Date(student.admissionDate);
 
-        let endDate;
-        if (student.feeSchedule?.length > 0) {
-          const lastMonth = student.feeSchedule.reduce((max, f) =>
-            (!max || f.monthNumber > max.monthNumber) ? f : max
-          , null);
-          endDate = new Date(lastMonth.dueDate);
-        } else {
-          endDate = new Date(startDate);
-          endDate.setMonth(startDate.getMonth() + parseInt(courseData.duration));
-        }
+        const endDate = getCourseEndDate(student.feeSchedule, startDate, courseData?.duration);
 
         const daysLeft = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
         let status = "Ongoing";
@@ -480,8 +468,7 @@ exports.exportCountdownReport = async (req, res) => {
         const duration = ac.duration || lastMonth;
         if (!duration || !student.admissionDate) return;
         const startDate = new Date(student.admissionDate);
-        const endDate = new Date(startDate);
-        endDate.setMonth(startDate.getMonth() + duration);
+        const endDate = getCourseEndDate(ac.feeSchedule, ac.startDate || startDate, duration);
         const daysLeft = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
         let status = "Ongoing";
         if (daysLeft < 0) status = "Expired";
@@ -623,16 +610,7 @@ exports.getCompletionStats = async (req, res) => {
         totalCourses++;
         const startDate = new Date(student.admissionDate);
 
-        let endDate;
-        if (student.feeSchedule?.length > 0) {
-          const lastMonth = student.feeSchedule.reduce((max, f) =>
-            (!max || f.monthNumber > max.monthNumber) ? f : max
-          , null);
-          endDate = new Date(lastMonth.dueDate);
-        } else {
-          endDate = new Date(startDate);
-          endDate.setMonth(startDate.getMonth() + parseInt(courseData.duration));
-        }
+        const endDate = getCourseEndDate(student.feeSchedule, startDate, courseData?.duration);
 
         const daysLeft = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
         if (daysLeft <= 0) completedThisMonth++;
@@ -647,8 +625,7 @@ exports.getCompletionStats = async (req, res) => {
         if (!duration || !student.admissionDate) return;
         totalCourses++;
         const startDate = new Date(student.admissionDate);
-        const endDate = new Date(startDate);
-        endDate.setMonth(startDate.getMonth() + duration);
+        const endDate = getCourseEndDate(ac.feeSchedule, ac.startDate || startDate, duration);
         const daysLeft = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
         if (daysLeft <= 0) completedThisMonth++;
         else if (daysLeft <= 30) completingNextMonth++;
