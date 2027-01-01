@@ -2036,6 +2036,15 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
         Clear Fee Filter
       </button>
     )}
+
+        {(pendingFromDate || pendingToDate) && (
+      <button
+        onClick={() => { setPendingFromDate(''); setPendingToDate(''); }}
+        className="px-3 py-2 text-xs font-medium text-gray-500 hover:text-red-600 border border-gray-300 rounded-lg hover:bg-gray-50"
+      >
+        Clear
+      </button>
+    )}
     <div className="flex items-center gap-3 bg-gray-100 rounded-xl px-4 py-2">
       <span className="text-xs text-gray-500 font-medium whitespace-nowrap">Filter Months:</span>
       <input
@@ -2099,9 +2108,9 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
                 student.batch ||
                 student.originalData?.batch ||
                 student.originalData?.batchTime ||
-                o.batchName ||
-                o.batchTiming ||
-                o.timing ||
+                student.originalData?.batchName ||
+                student.originalData?.batchTiming ||
+                student.originalData?.timing ||
                 '—';
  
               return (
@@ -2224,7 +2233,9 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
             </div>
                 <h3 className="text-xl font-semibold text-gray-900 mb-2">No Defaulters!</h3>
                    <p className="text-gray-600">
-                        {defaulterMonthFilter >= 6
+                        {isPendingFilterOn
+ ? 'No pending fees match this filter'
+ : defaulterMonthFilter >= 6
                          ? 'All students are up to date with their payments'
                         : `No students with exactly ${defaulterMonthFilter} overdue month(s)`}
                     </p>
