@@ -73,7 +73,7 @@ exports.toggleIssue = async (req, res) => {
     }
     const record = await MaterialIssue.findOneAndUpdate(
       { studentId, materialId },
-      { $set: { issued: !!issued, issuedDate: issued ? new Date() : null, issuedBy: req.user?._id } },
+      { $set: { issued: !!issued, issuedDate: issued ? issuedDate || new Date() : null, issuedBy: req.user?._id } },
       { new: true, upsert: true }
     );
     res.json({ success: true, data: record });

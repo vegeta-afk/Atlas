@@ -92,6 +92,14 @@ const MaterialIssue = () => {
     return "partial";
   };
 
+    const getLastIssueDate = (student) =>
+    materials
+      .map((mat) => issuesMap[`${student._id}_${mat._id}`])
+      .filter((issue) => issue?.issued && issue.issuedDate)
+      .map((issue) => issue.issuedDate)
+      .sort()
+      .pop();
+
   const filteredStudents = useMemo(() => {
     let list = students;
 
@@ -159,7 +167,7 @@ const MaterialIssue = () => {
     setTogglingKey(key);
 
     try {
-      const res = await materialAPI.toggleIssue({ studentId, materialId, issued: nextIssued });
+      const res = await materialAPI.toggleIssue({ studentId, materialId, issued: nextIssued, issuedDate: issueDate });
       setIssuesMap((prev) => ({ ...prev, [key]: res.data.data }));
     } catch (err) {
       console.error("Error toggling material issue:", err);
@@ -470,16 +478,17 @@ const MaterialIssue = () => {
                                                     <th>Student ID</th>
                                                                               <th className="date-col">Date of Admission</th>
                           <th className="name-col">Student Name</th>
-                          <th>Contact</th>
-                          <th>Batch</th>
-                          <th>Materials Issued</th>
+                          <th>Course</th>
+<th>Batch</th>
+<th>Materials Issued</th>
+<th className="date-col">Material Issue Date</th>
                           <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredStudents.length === 0 ? (
                           <tr>
-                                                        <td colSpan={7} className="empty-row">No active students found</td>
+                                                        <td colSpan={8} className="empty-row">No active students found</td>
                           </tr>
                         ) : (
                           filteredStudents.map((student) => {
@@ -498,7 +507,7 @@ const MaterialIssue = () => {
                                     </div>
                                   </div>
                                 </td>
-                                <td>{student.mobileNumber || "—"}</td>
+                              <td>{student.course || "—"}</td>
                                 <td>{getBatchDisplay(student)}</td>
                                                                 <td>
                                   {materials.length === 0 ? (
@@ -509,6 +518,7 @@ const MaterialIssue = () => {
                                     </span>
                                   )}
                                 </td>
+                                <td className="date-col">{formatDate(getLastIssueDate(student))}</td>
                                                                 <td>
                                   <div className="action-buttons">
                                     <button
