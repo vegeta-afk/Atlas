@@ -3,6 +3,8 @@ const router = express.Router();
 const materialController = require("../controllers/materialController");
 const { protect } = require("../middlewares/authMiddleware"); // add if your other routes use this
 
+router.use(protect);
+
 router.get("/", materialController.getMaterials);
 router.post("/", materialController.createMaterial);
 router.delete("/:id", materialController.deleteMaterial);

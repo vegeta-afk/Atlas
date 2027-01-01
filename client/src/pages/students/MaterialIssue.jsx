@@ -15,6 +15,8 @@ const MaterialIssue = () => {
   const [issueStatusFilter, setIssueStatusFilter] = useState("all");
     const [courseFilter, setCourseFilter] = useState("all");
   const [batchFilter, setBatchFilter] = useState("all");
+    const [facultyFilter, setFacultyFilter] = useState("all");
+  const [dateEdited, setDateEdited] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -150,10 +152,15 @@ const MaterialIssue = () => {
 
     if (batchFilter !== "all") {
       list = list.filter((s) => getBatchDisplay(s) === batchFilter);
+    }  
+
+        if (facultyFilter !== "all") {
+      list = list.filter((s) => s.facultyAllot === facultyFilter);
     }
 
     return list;
-  }, [students, searchTerm, issueStatusFilter, courseFilter, batchFilter, materials, issuesMap]);
+  }, [students, searchTerm, issueStatusFilter, courseFilter, batchFilter, facultyFilter, materials, issuesMap]);
+    const facultyOptions = [...new Set(students.map((s) => s.facultyAllot).filter(Boolean))].sort();
 
   const courseOptions = [...new Set(students.map((s) => s.course).filter(Boolean))].sort();
   const batchOptions = [...new Set(students.map((s) => getBatchDisplay(s)).filter((b) => b !== "—"))]
@@ -178,6 +185,13 @@ const MaterialIssue = () => {
     setLocalChecks(seeded);
   }, [selectedStudent, materials, issuesMap]);
 
+    useEffect(() => {
+    if (!selectedStudent) return;
+    const last = getLastIssueDate(selectedStudent);
+    setIssueDate(new Date(last || Date.now()).toLocaleDateString("en-CA"));
+    setDateEdited(false);
+  }, [selectedStudent?._id]);
+
     // ── Auto-select the student when arriving from a direct link (e.g. AdmissionList "Issue Material") ──
   // Runs at most once per page load — prevents re-triggering later just because
   // a filter or search happens to narrow the list down to 1 result.
@@ -195,7 +209,7 @@ const MaterialIssue = () => {
     }
   }, [loading, filteredStudents, activeTab, searchParams, selectedStudentId]);
 
-  const handleToggle = async (studentId, materialId, forcedValue) => {
+  const handleToggle = async (studentId, materialId, forcedValue, date = issueDate) => {
     const key = `${studentId}_${materialId}`;
     const nextIssued = forcedValue !== undefined ? forcedValue : !issuesMap[key]?.issued;
 
@@ -206,7 +220,7 @@ const MaterialIssue = () => {
     setTogglingKey(key);
 
     try {
-      const res = await materialAPI.toggleIssue({ studentId, materialId, issued: nextIssued, issuedDate: issueDate });
+      const res = await materialAPI.toggleIssue({ studentId, materialId, issued: nextIssued, issuedDate: date });
       setIssuesMap((prev) => ({ ...prev, [key]: res.data.data }));
     } catch (err) {
       console.error("Error toggling material issue:", err);
@@ -228,11 +242,12 @@ const MaterialIssue = () => {
       const changed = materials.filter((m) => {
         const key = `${selectedStudent._id}_${m._id}`;
         const current = !!issuesMap[key]?.issued;
-        return current !== !!localChecks[m._id];
+        return current !== !!localChecks[m._id] || (dateEdited && !!localChecks[m._id]);
       });
 
       for (const m of changed) {
-        await handleToggle(selectedStudent._id, m._id, !!localChecks[m._id]);
+        const date = dateEdited ? issueDate : new Date().toLocaleDateString("en-CA");
+        await handleToggle(selectedStudent._id, m._id, !!localChecks[m._id], date);
       }
 
       setSelectedStudentId(null);
@@ -327,6 +342,7 @@ const MaterialIssue = () => {
         "Student Name": student.fullName,
         "Course": student.course || "",
         "Batch": getBatchDisplay(student),
+        "Faculty": student.facultyAllot || "",
         "Materials Issued": `${materials.filter(isIssued).length} / ${materials.length}`,
         "Material Issue Date": lastDate ? formatDate(lastDate) : "",
       };
@@ -531,6 +547,13 @@ const MaterialIssue = () => {
                         <option key={batch} value={batch}>{batch}</option>
                       ))}
                     </select>
+                    <select className="issue-status-select" value={facultyFilter}
+  onChange={(e) => setFacultyFilter(e.target.value)} aria-label="Filter by faculty">
+  <option value="all">All Faculty</option>
+  {facultyOptions.map((faculty) => (
+    <option key={faculty} value={faculty}>{faculty}</option>
+  ))}
+</select>
                                         <button
                       type="button"
                       className="btn-primary"
@@ -539,6 +562,7 @@ const MaterialIssue = () => {
                     >
                       Export to Excel
                     </button>
+
                   </div>
 
                   <div className="table-container">
@@ -550,6 +574,7 @@ const MaterialIssue = () => {
                           <th className="name-col">Student Name</th>
                           <th>Course</th>
 <th>Batch</th>
+<th>Faculty</th>
 <th>Materials Issued</th>
 <th className="date-col">Material Issue Date</th>
                           <th>Actions</th>
@@ -558,7 +583,7 @@ const MaterialIssue = () => {
                       <tbody>
                         {filteredStudents.length === 0 ? (
                           <tr>
-                                                        <td colSpan={8} className="empty-row">No active students found</td>
+                                                        <td colSpan={9} className="empty-row">No active students found</td>
                           </tr>
                         ) : (
                           filteredStudents.map((student) => {
@@ -579,6 +604,7 @@ const MaterialIssue = () => {
                                 </td>
                               <td>{student.course || "—"}</td>
                                 <td>{getBatchDisplay(student)}</td>
+                                <td>{student.facultyAllot || "—"}</td>
                                                                 <td>
                                   {materials.length === 0 ? (
                                     "—"
@@ -667,7 +693,8 @@ const MaterialIssue = () => {
                   <div className="issue-form-row">
                     <div className="issue-form-field">
                       <label>Date Issue Material</label>
-                      <div className="static-value">{formatDate(issueDate)}</div>
+                      <input type="date" className="issue-input" value={issueDate}
+  onChange={(e) => { setIssueDate(e.target.value); setDateEdited(e.target.value !== ""); }} />
                     </div>
                     <div className="issue-form-field">
                       <label>User Name</label>
