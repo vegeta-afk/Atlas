@@ -542,6 +542,7 @@ router.post("/bulk-import", async (req, res) => {
               .replace(/\s+/g, ".")
               .toLowerCase()}@example.com`,
           mobileNumber: admission.mobileNumber,
+          whatsappNumber: admission.whatsappNumber,        
           fatherName: admission.fatherName,
           fatherNumber: admission.fatherNumber,
           motherName: admission.motherName,

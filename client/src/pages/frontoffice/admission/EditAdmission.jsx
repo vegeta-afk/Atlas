@@ -72,7 +72,7 @@ const EditAdmission = () => {
     admissionNo: "", admissionBy: "", admissionDate: "", enquiryNo: "",
     fullName: "", dateOfBirth: "", gender: "",
     fatherName: "", motherName: "",
-    email: "", mobileNumber: "", fatherNumber: "", motherNumber: "",
+    email: "", mobileNumber: "", whatsappNumber: "", fatherNumber: "", motherNumber: "",
     aadharNumber: "", place: "", address: "",
     city: "", state: "", pincode: "",
     lastQualification: "", yearOfPassing: "",
@@ -147,6 +147,7 @@ category: "",
           motherName:        d.motherName || "",
           email:             d.email || "",
           mobileNumber:      d.mobileNumber || "",
+          whatsappNumber:    d.whatsappNumber || "",
           fatherNumber:      d.fatherNumber || "",
           motherNumber:      d.motherNumber || "",
           aadharNumber:      d.aadharNumber || "",
@@ -376,6 +377,7 @@ setCategories(categories || []);
     if (!formData.admissionDate) formErrors.admissionDate = "Admission date is required";
     if (formData.email?.trim() && !/\S+@\S+\.\S+/.test(formData.email)) formErrors.email = "Please enter a valid email";
     if (formData.mobileNumber?.length !== 10) formErrors.mobileNumber = "Must be 10 digits";
+        if (formData.whatsappNumber && !/^[6-9]\d{9}$/.test(formData.whatsappNumber)) formErrors.whatsappNumber = "Enter a valid 10 digit number";
     if (formData.fatherNumber?.length !== 10) formErrors.fatherNumber = "Must be 10 digits";
     if (formData.motherNumber?.length !== 10) formErrors.motherNumber = "Must be 10 digits";
     if (formData.aadharNumber && formData.aadharNumber.length !== 12) formErrors.aadharNumber = "Aadhar number must be 12 digits";
@@ -429,6 +431,7 @@ const updateData = {
   fullName: formData.fullName, dateOfBirth: formData.dateOfBirth,
   gender: formData.gender, fatherName: formData.fatherName, motherName: formData.motherName,
   email: formData.email || "", mobileNumber: formData.mobileNumber,
+    whatsappNumber: formData.whatsappNumber || "",
   fatherNumber: formData.fatherNumber, motherNumber: formData.motherNumber,
   aadharNumber: formData.aadharNumber,
   place: formData.place,
@@ -648,6 +651,11 @@ const updateData = {
               <label>Student Mobile Number *</label>
               <input type="tel" name="mobileNumber" value={formData.mobileNumber} onChange={handleChange} onBlur={handleBlur} maxLength="10" className={errors.mobileNumber ? "error-field" : ""} />
               {errors.mobileNumber && <span className="error-text">{errors.mobileNumber}</span>}
+            </div>
+            <div className="form-group">
+              <label>WhatsApp Number</label>
+              <input type="tel" name="whatsappNumber" value={formData.whatsappNumber} onChange={handleChange} onBlur={handleBlur} maxLength="10" className={errors.whatsappNumber ? "error-field" : ""} />
+              {errors.whatsappNumber && <span className="error-text">{errors.whatsappNumber}</span>}
             </div>
             <div className="form-group">
               <label>Father's Mobile Number *</label>

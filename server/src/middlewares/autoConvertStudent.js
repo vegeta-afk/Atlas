@@ -116,6 +116,7 @@ const autoConvertAdmissionToStudent = async (admission, user) => {
   ? admission.email.trim()
   : `${admission.fullName.replace(/\s+/g, ".").toLowerCase()}@student.lms`,
       mobileNumber: admission.mobileNumber,
+      whatsappNumber: admission.whatsappNumber,      
       fatherName: admission.fatherName,
       fatherNumber: admission.fatherNumber,
       motherName: admission.motherName,

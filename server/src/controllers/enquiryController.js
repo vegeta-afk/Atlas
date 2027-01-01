@@ -222,6 +222,7 @@ const convertToAdmission = asyncHandler(async (req, res) => {
     // Contact Information
     email: enquiry.email,
     mobileNumber: enquiry.contactNo,
+    whatsappNumber: enquiry.whatsappNo,    
     alternateNumber: enquiry.whatsappNo,
     city: enquiry.city,
     state: enquiry.state,

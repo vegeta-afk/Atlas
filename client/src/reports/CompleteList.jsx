@@ -125,7 +125,7 @@ const CompleteList = () => {
           name: admission.fullName || admission.applicantName,
           fatherName: admission.fatherName,
           mobileNumber: admission.mobileNumber || admission.contactNo,
-          whatsappNumber: admission.mobileNumber || admission.contactNo,
+                    whatsappNumber: admission.whatsappNumber || admission.mobileNumber || admission.contactNo,
           fatherNumber: admission.fatherNumber || "",
           motherNumber: admission.motherNumber || "",
           course: admission.course || admission.courseInterested,
@@ -824,18 +824,18 @@ const CompleteList = () => {
       </div>
       <div className="modal-body">
         <div className="whatsapp-options">
-          {selectedAdmissionForWhatsApp.mobileNumber && (
+                    {(selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber) && (
             <button
               className="whatsapp-option-btn"
               onClick={() => {
-                openWhatsApp(selectedAdmissionForWhatsApp.mobileNumber);
+                openWhatsApp(selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber);
                 setShowWhatsAppModal(false);
               }}
             >
               <MessageCircle size={18} />
               <div>
                 <strong>Student Number</strong>
-                <p>{selectedAdmissionForWhatsApp.mobileNumber}</p>
+                <p>{selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber}</p>
               </div>
             </button>
           )}

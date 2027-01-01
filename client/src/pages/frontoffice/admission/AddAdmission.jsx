@@ -97,6 +97,7 @@ const loggedInUser = JSON.parse(localStorage.getItem("user"));
     // Contact Information
     email: "", // Optional
     mobileNumber: "",
+    whatsappNumber: "",
     fatherNumber: "",
     motherNumber: "",
     aadharNumber: "",
@@ -357,10 +358,10 @@ const loggedInUser = JSON.parse(localStorage.getItem("user"));
             fatherName: data.fatherName || data.guardianName || "",
             mobileNumber: data.contactNo || "",
             email: data.email || "",
+            whatsappNumber: data.whatsappNo || "",
             fatherNumber:
               data.fatherNumber ||
               data.guardianContact ||
-              data.whatsappNo ||
               "",
             place: data.place || "", // Will be matched by dropdown
             address: data.address || data.place || "",
@@ -471,6 +472,7 @@ const loggedInUser = JSON.parse(localStorage.getItem("user"));
     // Phone number validation
     if (
       name === "mobileNumber" ||
+      name === "whatsappNumber" ||    
       name === "fatherNumber" ||
       name === "motherNumber" ||
       name === "referenceContact"
@@ -535,6 +537,7 @@ const loggedInUser = JSON.parse(localStorage.getItem("user"));
     // Phone validation
     if (
       (name === "mobileNumber" ||
+        name === "whatsappNumber" ||      
         name === "fatherNumber" ||
         name === "motherNumber" ||
         name === "referenceContact") &&
@@ -731,6 +734,10 @@ const loggedInUser = JSON.parse(localStorage.getItem("user"));
       }
     }
 
+    if (formData.whatsappNumber && !/^[6-9]\d{9}$/.test(formData.whatsappNumber)) {
+      newErrors.whatsappNumber = "Enter a valid 10 digit WhatsApp number";
+    }
+
     if (formData.fatherNumber) {
       if (formData.fatherNumber.length !== 10) {
         newErrors.fatherNumber = "Father's number must be 10 digits";
@@ -846,6 +853,7 @@ if (formData.aadharNumber && formData.aadharNumber.length !== 12) {
         // Contact Information - ALL MANDATORY
         email: formData.email || "", // Optional but send empty string
         mobileNumber: formData.mobileNumber,
+        whatsappNumber: formData.whatsappNumber,
         fatherNumber: formData.fatherNumber, // MANDATORY
         motherNumber: formData.motherNumber, // MANDATORY
         aadharNumber: formData.aadharNumber,
@@ -1014,6 +1022,7 @@ if (formData.aadharNumber && formData.aadharNumber.length !== 12) {
       motherName: "",
       email: "",
       mobileNumber: "",
+      whatsappNumber: "",
       fatherNumber: "",
       motherNumber: "",
       aadharNumber: "",
@@ -1287,6 +1296,22 @@ if (formData.aadharNumber && formData.aadharNumber.length !== 12) {
               />
               {errors.mobileNumber && (
                 <span className="error-text">{errors.mobileNumber}</span>
+              )}
+            </div>
+                        <div className="form-group">
+              <label>WhatsApp Number</label>
+              <input
+                type="tel"
+                name="whatsappNumber"
+                value={formData.whatsappNumber}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                maxLength="10"
+                placeholder="10 digits"
+                className={errors.whatsappNumber ? "error-field" : ""}
+              />
+              {errors.whatsappNumber && (
+                <span className="error-text">{errors.whatsappNumber}</span>
               )}
             </div>
             <div className="form-group">

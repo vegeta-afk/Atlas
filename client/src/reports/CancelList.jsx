@@ -137,7 +137,7 @@ const CancelList = () => {
           studentId: admission.admissionNo || `ADM${admission._id.substring(0, 8)}`,
           name: admission.fullName || admission.applicantName,
           mobileNumber: admission.mobileNumber || admission.contactNo,
-          whatsappNumber: admission.mobileNumber || admission.contactNo,
+                    whatsappNumber: admission.whatsappNumber || admission.mobileNumber || admission.contactNo,
           fatherNumber: admission.fatherNumber || "",
           motherNumber: admission.motherNumber || "",
           fatherName: admission.fatherName || "",
@@ -929,18 +929,18 @@ const CancelList = () => {
       </div>
       <div className="modal-body">
         <div className="whatsapp-options">
-          {selectedAdmissionForWhatsApp.mobileNumber && (
+                    {(selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber) && (
             <button
               className="whatsapp-option-btn"
               onClick={() => {
-                openWhatsApp(selectedAdmissionForWhatsApp.mobileNumber);
+                openWhatsApp(selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber);
                 setShowWhatsAppModal(false);
               }}
             >
               <MessageCircle size={18} />
               <div>
                 <strong>Student Number</strong>
-                <p>{selectedAdmissionForWhatsApp.mobileNumber}</p>
+                <p>{selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber}</p>
               </div>
             </button>
           )}

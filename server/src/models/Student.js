@@ -37,6 +37,7 @@ const studentSchema = new mongoose.Schema(
     // Contact Information
     email: String,
     mobileNumber: String,
+    whatsappNumber: String,
     fatherName: String,
     fatherNumber: String,
     motherName: String,

@@ -365,7 +365,8 @@ const handleConvertToAdmission = (enquiry) => {
 
     // Contact Information - Include father's number
     contactNo: enquiry.contactNo || "",
-    fatherNumber: enquiry.guardianContact || enquiry.whatsappNo || "", // Use guardianContact or whatsappNo
+    whatsappNo: enquiry.whatsappNo || "",
+    fatherNumber: enquiry.guardianContact || "",
     email: enquiry.email || "",
 
     // Address Information

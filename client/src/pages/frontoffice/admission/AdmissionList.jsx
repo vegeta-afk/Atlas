@@ -1200,21 +1200,21 @@ setFilteredAdmissions(activeAdmissions);
       </div>
       <div className="modal-body">
         <div className="whatsapp-options">
-          {selectedAdmissionForWhatsApp.mobileNumber && (
-            <button
-              className="whatsapp-option-btn"
-              onClick={() => {
-                openWhatsApp(selectedAdmissionForWhatsApp.mobileNumber);
-                setShowWhatsAppModal(false);
-              }}
-            >
-              <MessageCircle size={18} />
-              <div>
-                <strong>Student Number</strong>
-                <p>{selectedAdmissionForWhatsApp.mobileNumber}</p>
-              </div>
-            </button>
-          )}
+          {(selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber) && (
+  <button
+    className="whatsapp-option-btn"
+    onClick={() => {
+      openWhatsApp(selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber);
+      setShowWhatsAppModal(false);
+    }}
+  >
+    <MessageCircle size={18} />
+    <div>
+      <strong>Student Number</strong>
+      <p>{selectedAdmissionForWhatsApp.whatsappNumber || selectedAdmissionForWhatsApp.mobileNumber}</p>
+    </div>
+  </button>
+)}
 
           {selectedAdmissionForWhatsApp.fatherNumber && (
             <button

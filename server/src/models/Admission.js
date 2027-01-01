@@ -77,6 +77,10 @@ const admissionSchema = new mongoose.Schema(
       required: true, // Make it required
       match: [/^[6-9]\d{9}$/, "Please enter a valid Indian mobile number"],
     },
+    whatsappNumber: {
+      type: String,
+      match: [/^([6-9]\d{9})?$/, "Please enter a valid WhatsApp number"],
+    },
     alternateNumber: {
       type: String,
       match: [/^[6-9]\d{9}$/, "Please enter a valid Indian mobile number"],

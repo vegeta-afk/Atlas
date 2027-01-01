@@ -287,6 +287,7 @@ const hasScholarship = req.body.hasScholarship === true || req.body.hasScholarsh
       motherName: req.body.motherName,
       email: req.body.email?.toLowerCase().trim(),
       mobileNumber: req.body.mobileNumber,
+      whatsappNumber: req.body.whatsappNumber || "",      
       fatherNumber: req.body.fatherNumber,
       motherNumber: req.body.motherNumber,
       alternateNumber: req.body.alternateNumber || "",
@@ -490,6 +491,7 @@ console.log("🔍 BACKEND totalFees received:", req.body.totalFees);
           ? admission.email.trim()
           : `${student.studentId.toLowerCase()}@student.lms`;
         student.mobileNumber   = admission.mobileNumber;
+        student.whatsappNumber = admission.whatsappNumber;
         student.fatherNumber   = admission.fatherNumber;
         student.motherNumber   = admission.motherNumber;
         student.aadharNumber   = admission.aadharNumber;
@@ -1304,6 +1306,7 @@ const autoCreateStudentFromAdmission = async (admission, user) => {
   ? admission.email.trim()
   : `${admission.fullName.replace(/\s+/g, ".").toLowerCase()}@student.lms`,
       mobileNumber:      admission.mobileNumber,
+      whatsappNumber:    admission.whatsappNumber,
       fatherName:        admission.fatherName,
       fatherNumber:      admission.fatherNumber,
       motherName:        admission.motherName,
