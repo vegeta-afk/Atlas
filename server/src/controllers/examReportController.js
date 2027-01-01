@@ -137,7 +137,7 @@ exports.getUpcomingExamReport = async (req, res) => {
           const matchedSubmission = submissionByExamIndex[index] || null;
           const isCompleted = !!matchedSubmission;
           const isOverdue = !isCompleted && daysLeft < 0;
-          const isManuallyDue = !isCompleted && !hasDateOverride && dueKeys.has(overrideKey);
+          const isManuallyDue = !isCompleted && dueKeys.has(overrideKey);
 
           const feeEntry = (student.feeSchedule || []).find(f => f.monthNumber === monthNum);
           const examFeeAmount = feeEntry?.examFee || 0;
@@ -241,7 +241,7 @@ exports.getUpcomingExamReport = async (req, res) => {
           const matchedSubmission = acSubmissionByExamIndex[index] || null;
           const isCompleted = !!matchedSubmission;
           const isOverdue = !isCompleted && daysLeft < 0;
-          const isManuallyDue = !isCompleted && !hasDateOverride && dueKeys.has(overrideKey);
+          const isManuallyDue = !isCompleted && dueKeys.has(overrideKey);
 
           const feeEntry = (ac.feeSchedule || []).find(f => f.monthNumber === monthNum);
           const examFeeAmount = feeEntry?.examFee || 0;
