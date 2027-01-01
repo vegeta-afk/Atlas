@@ -278,6 +278,58 @@ const SingleFeeRow = ({ fee, allCourseFeeSchedules, setAllCourseFeeSchedules, to
   );
 };
 
+const OtherFeeRow = ({ fee, otherFeesList, setOtherFeesList, formatCurrency }) => {
+  const entry = otherFeesList.find((f) => f.linkedFeeId === fee.id);
+  const name = fee.otherFeeName || "Other Fee";
+
+  const toggle = () =>
+    setOtherFeesList((prev) =>
+      prev.some((f) => f.linkedFeeId === fee.id)
+        ? prev.filter((f) => f.linkedFeeId !== fee.id)
+        : [...prev, {
+            feeId: fee.otherFeeId || "",
+            feeName: name,
+            amount: fee.otherFeeRemaining,
+            description: `${name} - ${fee.month}`,
+            linkedFeeId: fee.id,
+          }]
+    );
+
+  return (
+    <div className="p-4 bg-purple-50">
+      <div className="flex items-center justify-between">
+        <label className="flex items-center space-x-4 cursor-pointer">
+          <input type="checkbox" checked={!!entry} onChange={toggle} className="h-5 w-5 rounded text-blue-600 cursor-pointer" />
+          <span className="font-medium text-gray-900">
+            {fee.month} - {name}
+            {fee.courseShortName && (
+              <span className="ml-2 px-1.5 py-0.5 bg-indigo-100 text-indigo-700 rounded text-xs font-bold">{fee.courseShortName}</span>
+            )}
+          </span>
+        </label>
+        <div className="flex items-center gap-3">
+          <span className="font-bold text-gray-900">{formatCurrency(fee.otherFeeRemaining)}</span>
+          {entry && (
+            <input
+              type="number"
+              aria-label={`Amount for ${name}`}
+              value={entry.amount}
+              min="0"
+              max={fee.otherFeeRemaining}
+              onWheel={(e) => e.target.blur()}
+              onChange={(e) => {
+                const amount = Math.min(Math.max(0, parseFloat(e.target.value) || 0), fee.otherFeeRemaining);
+                setOtherFeesList((prev) => prev.map((f) => (f.linkedFeeId === fee.id ? { ...f, amount } : f)));
+              }}
+              className="w-28 px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white"
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
   
 
 const StudentFees = () => {
@@ -876,50 +928,25 @@ return sorted;
     }
   };
 
-      const toggleFeeSelection = (courseIndex, feeId) => {
-  let toggledFee = null;
-  let toggledNewSelected = false;
-
-  const updated = allCourseFeeSchedules.map((schedule, idx) => {
-    if (idx !== courseIndex) return schedule;
-    return {
-      ...schedule,
-      fees: schedule.fees.map(fee => {
-        if (fee.id !== feeId) return fee;
-        const newSelected = !fee.selected;
-        toggledFee = fee;
-        toggledNewSelected = newSelected;
-        if (newSelected && fee.isExamMonth) {
-          const remainingExam = Math.max(0, (fee.examFee || 0) - (fee.examPaid || 0));
-          const remainingMonthly = Math.max(0, (fee.pendingAmount || 0) - remainingExam);
-          return { ...fee, selected: true, monthlyPayingAmount: remainingMonthly, examPayingAmount: remainingExam, payingAmount: remainingMonthly + remainingExam };
-        }
-        return { ...fee, selected: newSelected, payingAmount: newSelected ? (fee.pendingAmount || 0) : 0, monthlyPayingAmount: undefined, examPayingAmount: undefined };
-      })
-    };
-  });
-  setAllCourseFeeSchedules(updated);
-
-  if (toggledFee && (toggledFee.otherFeeRemaining || 0) > 0) {
-    if (toggledNewSelected) {
-      setOtherFeesList(prev => {
-        if (prev.some(f => f.linkedFeeId === feeId)) return prev;
-        return [
-          ...prev,
-          {
-            feeId: toggledFee.otherFeeId || '',
-            feeName: toggledFee.otherFeeName || 'Other Fee',
-            amount: toggledFee.otherFeeRemaining,
-            description: `Auto-added from ${toggledFee.month}`,
-            linkedFeeId: feeId,
+        const toggleFeeSelection = (courseIndex, feeId) => {
+    const updated = allCourseFeeSchedules.map((schedule, idx) => {
+      if (idx !== courseIndex) return schedule;
+      return {
+        ...schedule,
+        fees: schedule.fees.map(fee => {
+          if (fee.id !== feeId) return fee;
+          const newSelected = !fee.selected;
+          if (newSelected && fee.isExamMonth) {
+            const remainingExam = Math.max(0, (fee.examFee || 0) - (fee.examPaid || 0));
+            const remainingMonthly = Math.max(0, (fee.pendingAmount || 0) - remainingExam);
+            return { ...fee, selected: true, monthlyPayingAmount: remainingMonthly, examPayingAmount: remainingExam, payingAmount: remainingMonthly + remainingExam };
           }
-        ];
-      });
-    } else {
-      setOtherFeesList(prev => prev.filter(f => f.linkedFeeId !== feeId));
-    }
-  }
-};
+          return { ...fee, selected: newSelected, payingAmount: newSelected ? (fee.pendingAmount || 0) : 0, monthlyPayingAmount: undefined, examPayingAmount: undefined };
+        })
+      };
+    });
+    setAllCourseFeeSchedules(updated);
+  };
 
   // ✅ UPDATED: Uses updateCurrentFees
   const handleAmountChange = (courseIndex, feeId, amount) => {
@@ -1643,15 +1670,26 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
     if (a.dueDate && b.dueDate) return new Date(a.dueDate) - new Date(b.dueDate);
     return (a.monthNumber || 0) - (b.monthNumber || 0);
   });
-  return sorted.map(fee => (
-    <SingleFeeRow
-      key={fee.id}
-      fee={fee}
-      setAllCourseFeeSchedules={setAllCourseFeeSchedules}
-      toggleFeeSelection={toggleFeeSelection}
-      handleAmountChange={handleAmountChange}
-      formatCurrency={formatCurrency}
-    />
+    return sorted.map(fee => (
+    <React.Fragment key={fee.id}>
+      {!((fee.pendingAmount || 0) === 0 && (fee.otherFeeRemaining || 0) > 0) && (
+        <SingleFeeRow
+          fee={fee}
+          setAllCourseFeeSchedules={setAllCourseFeeSchedules}
+          toggleFeeSelection={toggleFeeSelection}
+          handleAmountChange={handleAmountChange}
+          formatCurrency={formatCurrency}
+        />
+      )}
+      {(fee.otherFeeRemaining || 0) > 0 && (
+        <OtherFeeRow
+          fee={fee}
+          otherFeesList={otherFeesList}
+          setOtherFeesList={setOtherFeesList}
+          formatCurrency={formatCurrency}
+        />
+      )}
+    </React.Fragment>
   ));
 })()}
 </div>
@@ -1679,13 +1717,13 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
                         </button>
                       </div>
 
-                      {otherFeesList.length === 0 ? (
+                      {!otherFeesList.some(f => !f.linkedFeeId) ? (
                         <div className="text-center py-5 text-gray-400 text-sm border-2 border-dashed border-gray-200 rounded-lg">
                           Click <strong>+ Add Fee</strong> to add additional charges
                         </div>
                       ) : (
                         <div className="space-y-3">
-                          {otherFeesList.map((item, index) => (
+                          {otherFeesList.map((item, index) => item.linkedFeeId ? null : (
                             <div key={index} className="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
                               <div className="flex items-end gap-3">
                                 {/* Fee Type Dropdown */}
