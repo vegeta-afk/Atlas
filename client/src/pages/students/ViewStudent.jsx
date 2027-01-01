@@ -1625,7 +1625,6 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Date</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">From Course</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">To Course</th>
-                        <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Month</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Requested By</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Reason</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Old Total Fee</th>
@@ -1638,7 +1637,6 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{formatSimpleDate(c.conversionDate)}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{c.fromCourse || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm font-medium text-green-600">{c.toCourse || "N/A"}</td>
-                          <td className="px-4 py-3 text-center text-sm text-gray-700">{c.conversionMonth || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{c.requestedByName || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{c.reason || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{formatCurrency(c.oldTotalFee)}</td>
@@ -1664,7 +1662,6 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Date</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">From Course</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">To Course</th>
-                        <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Month</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Requested By</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Reason</th>
                         <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Additional Fees</th>
@@ -1677,12 +1674,7 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{formatSimpleDate(e.extensionDate)}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{e.fromCourse || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm font-medium text-green-600">{e.toCourse || "N/A"}</td>
-                          <td className="px-4 py-3 text-center text-sm text-gray-700">
-  {(() => {
-    const months = student.additionalCourses?.find((c) => c.courseName === e.toCourse)?.duration;
-    return months ? `${months} months` : "N/A";
-  })()}
-</td><td className="px-4 py-3 text-center text-sm text-gray-700">{e.requestedByName || "N/A"}</td>
+                          <td className="px-4 py-3 text-center text-sm text-gray-700">{e.requestedByName || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{e.reason || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{formatCurrency(e.additionalFees)}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{formatCurrency(e.newTotalFee)}</td>
