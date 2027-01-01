@@ -310,3 +310,13 @@
   background: #fef2f2;
   color: #dc2626;
 }
+
+.action-btn.edit {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.action-btn.edit:hover {
+  background: #b45309;
+  color: white;
+}

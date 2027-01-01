@@ -598,6 +598,14 @@ const MaterialIssue = () => {
                                     >
                                       <Eye size={16} />
                                     </button>
+                                                                        <button
+                                      className="action-btn edit"
+                                      onClick={() => setSelectedStudentId(student._id)}
+                                      title="Edit Issued Materials"
+                                      aria-label="Edit Issued Materials"
+                                    >
+                                      <Edit2 size={16} />
+                                    </button>
                                   </div>
                                 </td>
                               </tr>
@@ -627,7 +635,11 @@ const MaterialIssue = () => {
                     <ArrowLeft size={16} /> Back to students
                   </button>
 
-                  <h3 className="issue-form-title">New Material Issue</h3>
+                  <h3 className="issue-form-title">
+  {materials.some((m) => issuesMap[`${selectedStudent._id}_${m._id}`]?.issued)
+    ? "Edit Material Issue"
+    : "New Material Issue"}
+</h3>
 
                   <div className="issue-form-row">
                     <div className="issue-form-field">
