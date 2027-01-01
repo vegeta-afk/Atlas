@@ -320,3 +320,9 @@
   background: #b45309;
   color: white;
 }
+
+.action-btn.edit:disabled {
+  background: #f3f4f6;
+  color: #9ca3af;
+  cursor: not-allowed;
+}

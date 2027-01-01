@@ -600,6 +600,7 @@ const MaterialIssue = () => {
                                     </button>
                                                                         <button
                                       className="action-btn edit"
+                                      disabled={issuedCount === 0}
                                       onClick={() => setSelectedStudentId(student._id)}
                                       title="Edit Issued Materials"
                                       aria-label="Edit Issued Materials"

@@ -67,7 +67,7 @@ exports.getIssues = async (req, res) => {
 
 exports.toggleIssue = async (req, res) => {
   try {
-    const { studentId, materialId, issued } = req.body;
+    const { studentId, materialId, issued, issuedDate } = req.body;
     if (!studentId || !materialId) {
       return res.status(400).json({ success: false, message: "studentId and materialId are required" });
     }
