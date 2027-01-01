@@ -115,8 +115,16 @@ const FacultySidebar = () => {
           label: "Batch Transfer",
           icon: <ArrowLeftRight size={16} />,
         },
-        // ❌ REMOVED: Course Conversion
-        // ❌ REMOVED: Course Extension
+                {
+          path: "/faculty/students/course-conversion",
+          label: "Course Conversion",
+          icon: <ArrowLeftRight size={16} />,
+        },
+        {
+          path: "/faculty/students/course-extension",
+          label: "Course Extension",
+          icon: <ArrowLeftRight size={16} />,
+        },
       ],
     },
     {

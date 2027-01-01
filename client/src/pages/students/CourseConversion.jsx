@@ -25,6 +25,7 @@ import {
 import { courseConversionAPI } from "../../services/api";
 import { courseAPI } from "../../services/api";
 import useBasePath from "../../hooks/useBasePath";
+import CourseRequests from "./CourseRequests";
 
 const CourseConversion = () => {
   const basePath = useBasePath();
@@ -172,6 +173,12 @@ const getConversionPreview = async () => {
       hasScholarship: !!scholarshipData,
     });
 
+          if (response.data.pending) {
+        window.alert(response.data.message);
+        resetForm();
+        return;
+      }
+
     if (response.data.success) {
       setSuccess({ message: "Course Converted Successfully!", data: response.data.data });
       setStep(5);
@@ -227,6 +234,7 @@ const getConversionPreview = async () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
       <div className="w-full">
+                <CourseRequests type="conversion" key={step} />
         {/* Header with Glassmorphism */}
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20 p-6 mb-6">
           <div className="flex items-center justify-between">

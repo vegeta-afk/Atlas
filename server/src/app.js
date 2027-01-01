@@ -85,6 +85,7 @@ app.use("/api/reports/exams", examReportRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/course-conversion", courseConversionRoutes);
 app.use("/api/course-extension", courseExtensionRoutes);
+app.use("/api/course-requests", require("./routes/courseRequestRoutes"));
 app.use("/api/call-logs", callLogRoutes);
 app.use('/api/tests', testRouter);
 app.use("/api/materials", materialRoutes);

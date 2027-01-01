@@ -12,6 +12,9 @@ const { protect, authorize } = require("../middlewares/authMiddleware");
 // NEW: Get active courses for enquiry form (without requiring admin auth)
 router.get("/active", courseController.getActiveCourses);
 
+// faculty need the course list to send extension/conversion requests (view only)
+router.get("/", protect, authorize("admin", "faculty", "instructor"), courseController.getCourses);
+
 
 // All routes are protected and admin only
 router.use(protect);

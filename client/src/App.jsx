@@ -242,6 +242,8 @@ function App() {
           <Route path="fees/:id" element={<StudentFees />} />
           <Route path="batch-transfer" element={<BatchTransferList />} />
           <Route path="batch-transfer/add" element={<AddBatchTransfer />} />
+          <Route path="course-conversion" element={<CourseConversion />} />
+          <Route path="course-extension" element={<CourseExtension />} />
         </Route>
 
 

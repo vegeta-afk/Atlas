@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { protect, authorize } = require("../middlewares/authMiddleware");
 const courseExtensionController = require("../controllers/courseExtensionController");
+const requestIfFaculty = require("../middlewares/requestIfFaculty");
 
 // Public test route
 router.get("/test", (req, res) => {
@@ -14,7 +15,7 @@ router.get("/test", (req, res) => {
 
 // All routes below require authentication and admin access
 router.use(protect);
-router.use(authorize("admin"));
+router.use(authorize("admin", "faculty", "instructor"));
 
 // @route   GET /api/course-extension/eligible-students
 router.get("/eligible-students", courseExtensionController.getEligibleStudents);
@@ -23,9 +24,9 @@ router.get("/eligible-students", courseExtensionController.getEligibleStudents);
 router.post("/preview", courseExtensionController.getExtensionPreview);
 
 // @route   POST /api/course-extension/extend
-router.post("/extend", courseExtensionController.extendStudentCourse);
+router.post("/extend", requestIfFaculty("extension"), courseExtensionController.extendStudentCourse);
 
 // @route   DELETE /api/course-extension/revert/:studentId/:additionalCourseId
-router.delete("/revert/:studentId/:additionalCourseId", courseExtensionController.revertCourseExtension);
+router.delete("/revert/:studentId/:additionalCourseId", authorize("admin"), courseExtensionController.revertCourseExtension);
 
 module.exports = router;
