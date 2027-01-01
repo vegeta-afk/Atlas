@@ -12,6 +12,8 @@ const MaterialIssue = () => {
   const [issuesMap, setIssuesMap] = useState({});
     const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
   const [issueStatusFilter, setIssueStatusFilter] = useState("all");
+    const [courseFilter, setCourseFilter] = useState("all");
+  const [batchFilter, setBatchFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -100,6 +102,30 @@ const MaterialIssue = () => {
       .sort()
       .pop();
 
+
+  const formatTime = (time) => {
+    if (!time) return "";
+    const [hours, minutes] = time.split(":");
+    const h = parseInt(hours);
+    const ampm = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 || 12;
+    return `${h12}:${minutes} ${ampm}`;
+  };
+
+  const getBatchDisplay = (student) => {
+    const b = student?.batchTime || student?.batch;
+    if (!b) return "—";
+    if (typeof b === "string") return b;
+    if (typeof b === "object") {
+      const name = b.batchName || b.name || "";
+      if (b.startTime && b.endTime) {
+        return `${name} (${formatTime(b.startTime)} to ${formatTime(b.endTime)})`.trim();
+      }
+      return name || "—";
+    }
+    return String(b);
+  };    
+
   const filteredStudents = useMemo(() => {
     let list = students;
 
@@ -117,8 +143,20 @@ const MaterialIssue = () => {
       list = list.filter((s) => getStudentIssueStatus(s) === issueStatusFilter);
     }
 
+        if (courseFilter !== "all") {
+      list = list.filter((s) => s.course === courseFilter);
+    }
+
+    if (batchFilter !== "all") {
+      list = list.filter((s) => getBatchDisplay(s) === batchFilter);
+    }
+
     return list;
-  }, [students, searchTerm, issueStatusFilter, materials, issuesMap]);
+  }, [students, searchTerm, issueStatusFilter, courseFilter, batchFilter, materials, issuesMap]);
+
+  const courseOptions = [...new Set(students.map((s) => s.course).filter(Boolean))].sort();
+  const batchOptions = [...new Set(students.map((s) => getBatchDisplay(s)).filter((b) => b !== "—"))]
+    .sort((a, b) => new Date(`2000/01/01 ${a.split(" to ")[0]}`) - new Date(`2000/01/01 ${b.split(" to ")[0]}`));
 
   const selectedStudent = useMemo(
     () => students.find((s) => s._id === selectedStudentId) || null,
@@ -278,28 +316,7 @@ const MaterialIssue = () => {
     return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
   };
 
-  const formatTime = (time) => {
-    if (!time) return "";
-    const [hours, minutes] = time.split(":");
-    const h = parseInt(hours);
-    const ampm = h >= 12 ? "PM" : "AM";
-    const h12 = h % 12 || 12;
-    return `${h12}:${minutes} ${ampm}`;
-  };
-
-  const getBatchDisplay = (student) => {
-    const b = student?.batchTime || student?.batch;
-    if (!b) return "—";
-    if (typeof b === "string") return b;
-    if (typeof b === "object") {
-      const name = b.batchName || b.name || "";
-      if (b.startTime && b.endTime) {
-        return `${name} (${formatTime(b.startTime)} to ${formatTime(b.endTime)})`.trim();
-      }
-      return name || "—";
-    }
-    return String(b);
-  };
+  
 
   return (
     <div className="material-issue-container">
@@ -468,6 +485,22 @@ const MaterialIssue = () => {
                       <option value="full">Fully Issued</option>
                       <option value="partial">Partially Issued</option>
                       <option value="none">Not Issued</option>
+                    </select>
+
+                                        <select className="issue-status-select" value={courseFilter}
+                      onChange={(e) => setCourseFilter(e.target.value)} aria-label="Filter by course">
+                      <option value="all">All Courses</option>
+                      {courseOptions.map((course) => (
+                        <option key={course} value={course}>{course}</option>
+                      ))}
+                    </select>
+
+                    <select className="issue-status-select" value={batchFilter}
+                      onChange={(e) => setBatchFilter(e.target.value)} aria-label="Filter by batch">
+                      <option value="all">All Batches</option>
+                      {batchOptions.map((batch) => (
+                        <option key={batch} value={batch}>{batch}</option>
+                      ))}
                     </select>
                   </div>
 
