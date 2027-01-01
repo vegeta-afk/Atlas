@@ -57,6 +57,64 @@ const SingleFeeRow = ({ fee, allCourseFeeSchedules, setAllCourseFeeSchedules, to
   const inline = !fee.isExamMonth && !otherOnly;
   const willRemain = (fee.pendingAmount || 0) - (fee.payingAmount || 0);
 
+    // Exam month: show monthly fee and exam fee as two separate rows
+  if (fee.isExamMonth && (fee.pendingAmount || 0) > 0) {
+    const examDue = Math.max(0, (fee.examFee || 0) - (fee.examPaid || 0));
+    const monthlyDue = Math.max(0, (fee.pendingAmount || 0) - examDue);
+    const monthlyOn = Boolean(fee.selected && (fee.monthlyOn ?? true));
+    const examOn = Boolean(fee.selected && (fee.examOn ?? true)) && examDue > 0;
+    const monthly = monthlyOn ? (fee.monthlyPayingAmount ?? monthlyDue) : 0;
+    const exam = examOn ? (fee.examPayingAmount ?? examDue) : 0;
+
+    const update = (mOn, eOn, m, e) => {
+      // toggleFeeSelection keeps the linked "other fee" auto-add working
+      if ((mOn || eOn) !== Boolean(fee.selected)) toggleFeeSelection(courseIdx, fee.id);
+      updateFee(f => ({ ...f, selected: mOn || eOn, monthlyOn: mOn, examOn: eOn, monthlyPayingAmount: m, examPayingAmount: e, payingAmount: m + e }));
+    };
+
+    const row = (label, due, on, paying, toggle, change, isExam) => due > 0 && (
+      <div className={`flex items-center gap-3 px-3 py-2 ${on ? 'bg-blue-50' : isExam ? 'bg-yellow-50' : 'hover:bg-gray-50'}`}>
+        <input type="checkbox" checked={on} onChange={toggle} aria-label={`Select ${label}`}
+          className="h-4 w-4 rounded text-blue-600 cursor-pointer flex-shrink-0" />
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
+            {label}
+            {fee.courseShortName && (
+              <span className="px-1.5 bg-indigo-100 text-indigo-700 rounded text-xs font-bold">{fee.courseShortName}</span>
+            )}
+          </div>
+          {!isExam && (fee.otherFeeRemaining || 0) > 0 && (
+            <div className="text-xs text-purple-700">{fee.otherFeeName || "Other"}: {formatCurrency(fee.otherFeeRemaining)} due</div>
+          )}
+          {on && paying < due && (
+            <div className="text-xs text-red-600">{formatCurrency(due - paying)} will remain due</div>
+          )}
+        </div>
+        <div className="text-sm font-semibold text-gray-900 whitespace-nowrap">{formatCurrency(due)}</div>
+        <div className="w-24 flex-shrink-0">
+          {on && (
+            <input type="number" value={paying} min="0" max={due}
+              onChange={(e) => change(Math.min(Math.max(0, parseFloat(e.target.value) || 0), due))}
+              onWheel={(e) => e.target.blur()}
+              aria-label={`Amount to pay for ${label}`}
+              className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500" />
+          )}
+        </div>
+      </div>
+    );
+
+    return (
+      <>
+        {row(fee.month, monthlyDue, monthlyOn && monthlyDue > 0, monthly,
+          () => update(!monthlyOn, examOn, monthlyOn ? 0 : monthlyDue, exam),
+          (v) => update(monthlyOn, examOn, v, exam), false)}
+        {row(`${fee.month} - Exam Fee`, examDue, examOn, exam,
+          () => update(monthlyOn && monthlyDue > 0, !examOn, monthly, examOn ? 0 : examDue),
+          (v) => update(monthlyOn, examOn, monthly, v), true)}
+      </>
+    );
+  }
+
   return (
     <div className={`px-3 py-2 ${
       fee.selected ? 'bg-blue-50' :
@@ -1518,19 +1576,39 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
                 {selectedStudent ? (
                   <form onSubmit={handlePaymentSubmit} className="space-y-3">
 
-                    {/* Student bar */}
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 bg-blue-50 border border-blue-100 rounded-lg px-4 py-2 text-sm">
-                      <span className="font-bold text-gray-900">{selectedStudent.fullName}</span>
-                      <span className="text-gray-600">{selectedStudent.admissionNo}</span>
-                      <span className="text-gray-600">{selectedStudent.course}</span>
-                      <span className="text-gray-600">{selectedStudent.batch}</span>
-                      <span className="text-gray-600">Father: {selectedStudent.fatherName}</span>
-                      <span className="text-gray-600">DOJ: {formatDate(selectedStudent.dateOfJoining)}</span>
-                      <span className="capitalize font-semibold text-gray-700">{selectedStudent.status}</span>
-                      <button type="button" onClick={() => setSelectedStudent(null)} className="ml-auto flex items-center gap-1 text-blue-600 font-medium">
-                        <X className="h-4 w-4" /> Change student
-                      </button>
-                    </div>
+                    {/* Student card */}
+<div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
+  <div className="flex items-center gap-3">
+    <div className="h-11 w-11 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
+      {selectedStudent.fullName?.charAt(0)}
+    </div>
+    <div className="min-w-0">
+      <div className="font-bold text-gray-900 text-lg leading-tight">{selectedStudent.fullName}</div>
+      <div className="text-sm text-gray-500">ID: {selectedStudent.admissionNo}</div>
+    </div>
+    <span className="capitalize text-xs font-semibold bg-green-100 text-green-700 px-2.5 py-1 rounded-full">
+      {selectedStudent.status}
+    </span>
+    <button type="button" onClick={() => setSelectedStudent(null)}
+      className="ml-auto flex items-center gap-1 text-sm text-blue-600 font-medium">
+      <X className="h-4 w-4" /> Change student
+    </button>
+  </div>
+
+  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-3 pt-3 border-t border-blue-100">
+    {[
+      ["Course", selectedStudent.course],
+      ["Batch", selectedStudent.batch],
+      ["Father", selectedStudent.fatherName],
+      ["Date of joining", formatDate(selectedStudent.dateOfJoining)],
+    ].map(([label, value]) => (
+      <div key={label}>
+        <div className="text-xs text-gray-500">{label}</div>
+        <div className="text-sm font-medium text-gray-900">{value || "-"}</div>
+      </div>
+    ))}
+  </div>
+</div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
                     <div className="lg:col-span-2 space-y-3 min-w-0">
