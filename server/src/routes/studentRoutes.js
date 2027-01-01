@@ -1037,6 +1037,16 @@ console.log(`✅ Payment recorded for ${student.fullName}`);
     console.log(`💰 Total: ₹${totalPaid}, Receipt: ${receiptNo}`);
     console.log(`📅 Months: ${updatedMonths.join(", ")}`);
 
+    if (student.email) {
+      sendEmail({
+        to: student.email,
+        subject: `Fee receipt ${receiptNo}`,
+        html: `<h3>IIT Computer Institute</h3>
+          <p>Dear ${student.fullName}, we received <b>₹${totalPaid}</b> on ${new Date(paymentDate).toLocaleDateString("en-GB")}.</p>
+          <p>Receipt No: <b>${receiptNo}</b><br>Payment mode: ${paymentMode}</p>`,
+      }).catch((e) => console.error("Receipt email failed:", e.message));
+    }
+
     res.json({
       success: true,
       message: "Payment recorded successfully",
@@ -1060,15 +1070,7 @@ console.log(`✅ Payment recorded for ${student.fullName}`);
   }
 });
 
-    if (student.email) {
-      sendEmail({
-        to: student.email,
-        subject: `Fee receipt ${receiptNo}`,
-        html: `<h3>IIT Computer Institute</h3>
-          <p>Dear ${student.fullName}, we received <b>₹${totalPaid}</b> on ${new Date(paymentDate).toLocaleDateString("en-GB")}.</p>
-          <p>Receipt No: <b>${receiptNo}</b><br>Payment mode: ${paymentMode}</p>`,
-      }).catch((e) => console.error("Receipt email failed:", e.message));
-    }
+    
 
 // ========== NEW FEE MANAGEMENT ROUTES ==========
 

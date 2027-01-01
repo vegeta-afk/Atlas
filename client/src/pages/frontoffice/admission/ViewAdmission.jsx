@@ -290,7 +290,7 @@ const ViewAdmission = () => {
           )} */}
           {d.mobileNumber && (
             <button
-              onClick={() => openWhatsApp(d.mobileNumber)}
+                    onClick={() => openWhatsApp(d.whatsappNumber || d.mobileNumber)}
               className="va-quick-btn va-quick-whatsapp"
             >
               <MessageCircle size={18} />

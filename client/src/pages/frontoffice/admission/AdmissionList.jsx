@@ -189,7 +189,7 @@ const [courses, setCourses] = useState([]);
           photo: admission.photo || null,
           mobileNumber: admission.mobileNumber || admission.contactNo,
           contactNo: admission.mobileNumber || admission.contactNo,
-          whatsappNumber: admission.mobileNumber || admission.contactNo,
+              whatsappNumber: admission.whatsappNumber || admission.mobileNumber || admission.contactNo,
           fatherNumber: admission.fatherNumber || "",
           motherNumber: admission.motherNumber || "",
           course: admission.course || admission.courseInterested,

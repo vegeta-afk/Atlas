@@ -57,7 +57,7 @@ export default function Receipts({ student }) {
   };
 
   const whatsapp = (r) => {
-    const phone = String(student.mobileNumber || "").replace(/\D/g, "").slice(-10);
+    const phone = String(student.whatsappNumber || student.mobileNumber || "").replace(/\D/g, "").slice(-10);
     if (phone.length !== 10) return window.alert("No valid mobile number for this student");
     const text = [
       "*IIT Computer Institute - Fee Receipt*",
