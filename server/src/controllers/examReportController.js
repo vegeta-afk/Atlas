@@ -3,6 +3,15 @@ const Faculty = require("../models/Faculty");
 const Course = require("../models/Course");
 const Test = require("../models/Test");
 
+// Exam date = last day of the exam month (same rule as course completion)
+const getExamDate = (feeSchedule, startDate, monthNum) => {
+  const entry = (feeSchedule || []).find(f => f.monthNumber === monthNum);
+  const start = new Date(startDate);
+  const month = entry?.dueDate
+    ? new Date(entry.dueDate)
+    : new Date(start.getFullYear(), start.getMonth() + monthNum - 1, 1);
+  return new Date(month.getFullYear(), month.getMonth() + 1, 0);
+};
 
 // @desc    Get upcoming exam report
 // @route   GET /api/reports/exams/upcoming
@@ -117,9 +126,7 @@ exports.getUpcomingExamReport = async (req, res) => {
           const overrideKey = `${cid}_${index + 1}`;
           const hasDateOverride = !!overrideMap[overrideKey];
 
-          let examDate = new Date(startDate);
-          examDate.setMonth(startDate.getMonth() + monthNum - 1);
-          examDate.setDate(15);
+          let examDate = getExamDate(student.feeSchedule, startDate, monthNum);
           if (hasDateOverride) {
             examDate = new Date(overrideMap[overrideKey]);
           }
@@ -206,7 +213,7 @@ exports.getUpcomingExamReport = async (req, res) => {
 
         if (acExamMonths.length === 0) return;
 
-        const acStartDate = new Date(student.admissionDate);
+        const acStartDate = new Date(ac.startDate || student.admissionDate);
         const acCid = ac.courseId ? ac.courseId.toString() : `additional_${acIndex}`;
         const acSubmissions = submissionMap[sid]?.[acCid] || [];
 
@@ -224,9 +231,7 @@ exports.getUpcomingExamReport = async (req, res) => {
           const overrideKey = `${acCid}_${index + 1}`;
           const hasDateOverride = !!overrideMap[overrideKey];
 
-          let examDate = new Date(acStartDate);
-          examDate.setMonth(acStartDate.getMonth() + monthNum - 1);
-          examDate.setDate(15);
+          let examDate = getExamDate(ac.feeSchedule, acStartDate, monthNum);
           if (hasDateOverride) {
             examDate = new Date(overrideMap[overrideKey]);
           }
@@ -502,9 +507,7 @@ exports.exportUpcomingExamReport = async (req, res) => {
         .filter(m => !isNaN(m));
 
       examMonths.forEach((monthNum, index) => {
-        const examDate = new Date(startDate);
-        examDate.setMonth(startDate.getMonth() + monthNum - 1);
-        examDate.setDate(15);
+        const examDate = getExamDate(student.feeSchedule, startDate, monthNum);
         
         const diffTime = examDate - today;
         const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -581,9 +584,7 @@ exports.getExamStats = async (req, res) => {
       examMonths.forEach(monthNum => {
         totalExams++;
         
-        const examDate = new Date(startDate);
-        examDate.setMonth(startDate.getMonth() + monthNum - 1);
-        examDate.setDate(15);
+        const examDate = getExamDate(student.feeSchedule, startDate, monthNum);
         
         const diffTime = examDate - today;
         const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));

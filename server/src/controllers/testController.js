@@ -1959,20 +1959,34 @@ exports.getTestEligibilityReport = async (req, res) => {
       today.setHours(0, 0, 0, 0);
 
       eligibleStudents = eligibleStudents.filter(s => {
-        if (!s.admissionDate || !s.courseCode?.examMonths) return false;
+                if (!s.admissionDate) return false;
 
-        const examMonths = s.courseCode.examMonths
-          .split(',')
-          .map(m => parseInt(m.trim()))
-          .filter(m => !isNaN(m));
+        // Read months, fees and start date from the course this test belongs to
+        const isPrimary = s.courseCode?._id?.toString() === targetCourseId;
+        const ac = isPrimary ? null : (s.additionalCourses || []).find(
+          c => c.isActive && c.courseId?.toString() === targetCourseId
+        );
+        const feeSchedule = (isPrimary ? s.feeSchedule : ac?.feeSchedule) || [];
+        const startDate = ac?.startDate || s.admissionDate;
+
+        const examMonths = isPrimary
+          ? (s.courseCode.examMonths || '')
+              .split(',')
+              .map(m => parseInt(m.trim()))
+              .filter(m => !isNaN(m))
+          : feeSchedule
+              .filter(f => f.isExamMonth)
+              .map(f => f.monthNumber)
+              .sort((a, b) => a - b);
 
         const monthNum = examMonths[examIndex];
         if (!monthNum) return false;
 
-        const examDate = new Date(s.admissionDate);
-        examDate.setMonth(examDate.getMonth() + monthNum - 1);
-        examDate.setDate(15);
-        examDate.setHours(0, 0, 0, 0);
+        // Last day of the exam month, same rule as Upcoming Exam Report
+        const dueDate = feeSchedule.find(f => f.monthNumber === monthNum)?.dueDate;
+        const base = new Date(dueDate || startDate);
+        const offset = dueDate ? 0 : monthNum - 1;
+        const examDate = new Date(base.getFullYear(), base.getMonth() + offset + 1, 0);
 
         const daysLeft = Math.ceil((examDate - today) / (1000 * 60 * 60 * 24));
         const isOverdue = daysLeft < 0;
@@ -1981,7 +1995,7 @@ exports.getTestEligibilityReport = async (req, res) => {
         const isDueOrSoon = daysLeft <= 10 || isOverdue || isManuallyDue;
 
         // ── Exam fee for this exam's month must be paid ──
-        const feeEntry = (s.feeSchedule || []).find(f => f.monthNumber === monthNum);
+        const feeEntry = feeSchedule.find(f => f.monthNumber === monthNum);
         const examFeeAmount = feeEntry?.examFee || 0;
         const examFeePaid = feeEntry
           ? (feeEntry.examPaid || 0) >= examFeeAmount && examFeeAmount > 0
