@@ -1673,7 +1673,12 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{formatSimpleDate(e.extensionDate)}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{e.fromCourse || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm font-medium text-green-600">{e.toCourse || "N/A"}</td>
-                          <td className="px-4 py-3 text-center text-sm text-gray-700">{e.extensionMonth || "N/A"}</td>
+                          <td className="px-4 py-3 text-center text-sm text-gray-700">
+  {(() => {
+    const months = student.additionalCourses?.find((c) => c.courseName === e.toCourse)?.duration;
+    return months ? `${months} months` : "N/A";
+  })()}
+</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{e.reason || "N/A"}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{formatCurrency(e.additionalFees)}</td>
                           <td className="px-4 py-3 text-center text-sm text-gray-700">{formatCurrency(e.newTotalFee)}</td>
