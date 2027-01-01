@@ -15,8 +15,13 @@ const buildReceipts = (student) => {
     .flatMap((s) => s.paymentHistory || [])
     .filter((p) => p.receiptNo)
     .forEach((p) => {
-      const r = map.get(p.receiptNo) || { ...p, amount: 0, months: new Set() };
-      r.amount += p.amount || 0;
+      const r = map.get(p.receiptNo) || { ...p, amount: 0, monthly: 0, admission: 0, others: [], months: new Set() };
+      // p.amount is only monthly + exam; admission and other fees are stored separately
+      const others = p.otherFees || [];
+      r.monthly += p.amount || 0;
+      r.admission += p.admissionFeeAmount || 0;
+      r.others.push(...others);
+      r.amount += (p.amount || 0) + (p.admissionFeeAmount || 0) + others.reduce((t, o) => t + (o.amount || 0), 0);
 
       let fees = extra.length ? allFees.filter((f) => f.receiptNo === p.receiptNo) : [];
       if (!fees.length) fees = primary.filter((f) => (p.months || []).includes(f.monthNumber));
@@ -27,11 +32,12 @@ const buildReceipts = (student) => {
   return [...map.values()]
     .map((r) => ({
       ...r,
-      covers: [
-        ...r.months,
-        ...(r.admissionFeeAmount > 0 ? ["Admission fee"] : []),
-        ...(r.otherFees || []).map((o) => o.feeName),
-      ].filter(Boolean).join(", ") || "-",
+      covers: [...r.months].join(", "),
+      lines: [
+        ...(r.monthly > 0 ? [[`Monthly / exam fee${r.months.size ? ` (${[...r.months].join(", ")})` : ""}`, r.monthly]] : []),
+        ...(r.admission > 0 ? [["Admission fee", r.admission]] : []),
+        ...r.others.filter((o) => o.amount > 0).map((o) => [o.feeName || "Other fee", o.amount]),
+      ],
     }))
     .sort((a, b) => new Date(b.date) - new Date(a.date));
 };
@@ -43,8 +49,9 @@ export default function Receipts({ student }) {
     const rows = [
       ["Receipt No", r.receiptNo], ["Date", day(r.date)],
       ["Student", student.fullName], ["Student ID", student.studentId],
-      ["Course", student.course], ["Paid for", r.covers],
-      ["Payment mode", r.paymentMode], ["Amount", money(r.amount)],
+      ["Course", student.course], ["Payment mode", r.paymentMode],
+      ...r.lines.map(([label, value]) => [label, money(value)]),
+      ["Total", money(r.amount)],
     ].map(([k, v]) => `<tr><td>${k}</td><td><b>${esc(v)}</b></td></tr>`).join("");
 
     const w = window.open("", "_blank");
@@ -64,8 +71,8 @@ export default function Receipts({ student }) {
       `Receipt: ${r.receiptNo}`,
       `Date: ${day(r.date)}`,
       `Student: ${student.fullName} (${student.studentId})`,
-      `Paid for: ${r.covers}`,
-      `Amount: ${money(r.amount)}`,
+      ...r.lines.map(([label, value]) => `${label}: ${money(value)}`),
+      `*Total: ${money(r.amount)}*`,
       "Thank you!",
     ].join("\n");
     window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`, "_blank");
@@ -79,7 +86,9 @@ export default function Receipts({ student }) {
         <div key={r.receiptNo} className="flex flex-wrap items-center gap-3 py-2 border-t border-gray-100 text-sm">
           <div className="flex-1 min-w-[200px]">
             <div className="font-medium text-gray-900">{r.receiptNo}</div>
-            <div className="text-xs text-gray-500">{day(r.date)} · {r.covers}</div>
+            <div className="text-xs text-gray-500">
+              {day(r.date)} · {r.lines.map(([label, value]) => `${label} ${money(value)}`).join(" + ")}
+            </div>
           </div>
           <span className="font-semibold">{money(r.amount)}</span>
           <button onClick={() => print(r)} className="flex items-center gap-1 px-2 py-1 rounded border border-gray-300">
