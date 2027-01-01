@@ -2939,7 +2939,6 @@ for (const ph of (admStudent?.paymentHistory || [])) {
           <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r">Status</th>
           <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r">Received Amount</th>
           <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r">Actions</th>
-          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Receipt</th>
         </tr>
       </thead>
       <tbody className="bg-white divide-y divide-gray-200">
@@ -3142,32 +3141,6 @@ for (const ph of (admStudent?.paymentHistory || [])) {
                 )}
               </div>
             </td>
-            <td className="px-4 py-3 whitespace-nowrap">
-              {fee.receiptNo ? (
-                <button
-                  onClick={() => {
-                    setSelectedReceipt({
-                      receiptNo: fee.receiptNo,
-                      date: fee.paymentDate || fee.dueDate,
-                      studentId: feeData.student.studentId,
-                      studentName: feeData.student.fullName,
-                      course: feeData.course?.courseFullName || feeData.student.course,
-                      month: fee.month,
-                      amount: fee.paidAmount || 0,
-                      paymentMode: fee.paymentMode || "cash",
-                      balance: feeData.summary.balanceAmount,
-                    });
-                    setShowReceiptModal(true);
-                  }}
-                  className="text-blue-600 hover:text-blue-900"
-                  title="View Receipt"
-                >
-                  <Receipt size={16} />
-                </button>
-              ) : (
-                <div className="text-gray-400 text-sm">-</div>
-              )}
-            </td>
           </tr>
         ))}
       </tbody>
@@ -3180,7 +3153,6 @@ for (const ph of (admStudent?.paymentHistory || [])) {
           <td className="px-4 py-3 border-r"></td>
           <td className="px-4 py-3 font-bold border-r">{formatCurrency(feeData.summary.paidAmount || 0)}</td>
           <td className="px-4 py-3 border-r"></td>
-          <td className="px-4 py-3"></td>
         </tr>
       </tfoot>
     </table>

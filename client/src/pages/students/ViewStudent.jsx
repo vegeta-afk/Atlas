@@ -673,6 +673,7 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
   const tabs = [
     { id: "basic", label: "Basic Info", icon: <User size={18} /> },
     { id: "fees", label: "Fees", icon: <DollarSign size={18} /> },
+        { id: "receipts", label: "Receipts", icon: <FileText size={18} /> },
     { id: "attendance", label: "Attendance", icon: <Calendar size={18} /> },
     { id: "academic", label: "Academic", icon: <BookOpen size={18} /> },
     { id: "syllabus", label: "Syllabus Progress", icon: <CheckCircle size={18} /> },
@@ -1060,7 +1061,6 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
 
           {activeTab === "fees" && (
             <>
-            <Receipts student={student} />
               {/* Primary Course Fees */}
               <div className="mb-8">
                 <h3 className="text-lg font-semibold mb-4">Primary Course Fees</h3>
@@ -1116,6 +1116,8 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
               )}
             </>
           )}
+
+                    {activeTab === "receipts" && <Receipts student={student} />}
 
           {activeTab === "attendance" && (
             <>
