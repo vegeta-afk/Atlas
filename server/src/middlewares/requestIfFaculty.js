@@ -1,18 +1,35 @@
-const mongoose = require("mongoose");
+const CourseRequest = require("../models/CourseRequest");
 
-const courseRequestSchema = new mongoose.Schema(
-  {
-    type: { type: String, enum: ["extension", "conversion"], required: true },
-    studentId: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true },
-    newCourseId: { type: mongoose.Schema.Types.ObjectId, ref: "Course", required: true },
-    body: { type: Object, required: true }, // what the faculty submitted, replayed on approval
-    status: { type: String, enum: ["pending", "processing", "approved", "rejected"], default: "pending" },
-    requestedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-    requestedByName: String,
-    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-    reviewedAt: Date,
-  },
-  { timestamps: true }
-);
+// Admin actions run straight away. Anyone else only creates a pending request.
+module.exports = (type) => async (req, res, next) => {
+  if (req.user?.role === "admin") return next();
 
-module.exports = mongoose.model("CourseRequest", courseRequestSchema);
+  try {
+    const { studentId, newCourseId } = req.body;
+    if (!studentId || !newCourseId) {
+      return res.status(400).json({ success: false, message: "Student and course are required" });
+    }
+
+    const waiting = await CourseRequest.findOne({
+      type,
+      studentId,
+      status: { $in: ["pending", "processing"] },
+    });
+    if (waiting) {
+      return res.status(400).json({ success: false, message: "A request for this student is already waiting for approval" });
+    }
+
+    await CourseRequest.create({
+      type,
+      studentId,
+      newCourseId,
+      body: req.body,
+      requestedBy: req.user._id,
+      requestedByName: req.user.fullName || req.user.email,
+    });
+
+    res.json({ success: true, pending: true, message: "Request sent. Waiting for admin approval." });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
