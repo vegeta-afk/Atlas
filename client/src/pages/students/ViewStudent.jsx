@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import FeeManagement from "./FeeManagement";
 import { courseAPI } from "../../services/api";
+import Receipts from "./Receipts";
 
 
 import {
@@ -1059,6 +1060,7 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
 
           {activeTab === "fees" && (
             <>
+            <Receipts student={student} />
               {/* Primary Course Fees */}
               <div className="mb-8">
                 <h3 className="text-lg font-semibold mb-4">Primary Course Fees</h3>

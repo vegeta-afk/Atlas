@@ -2904,25 +2904,7 @@ for (const ph of (admStudent?.paymentHistory || [])) {
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   {fee.receiptNo ? (
-                    <button
-                      onClick={() => {
-                        setSelectedReceipt({
-                          receiptNo: fee.receiptNo,
-                          date: fee.paymentDate || fee.dueDate,
-                          studentId: feeData.student.studentId,
-                          studentName: feeData.student.fullName,
-                          course: feeData.course?.courseFullName || feeData.student.course,
-                          month: fee.month,
-                          amount: fee.paidAmount || 0,
-                          paymentMode: fee.paymentMode || "cash",
-                          balance: feeData.summary.balanceAmount,
-                        });
-                        setShowReceiptModal(true);
-                      }}
-                      className="flex items-center gap-1 text-xs px-2 py-1 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 font-medium"
-                    >
-                      <Receipt size={12} /> View
-                    </button>
+                    <span className="text-gray-300">—</span>
                   ) : (
                     <span className="text-gray-300 text-sm">—</span>
                   )}

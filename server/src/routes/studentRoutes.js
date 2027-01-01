@@ -8,6 +8,7 @@ const { generateFeeSchedule } = require("../utils/feeGenerator");
 const studentController = require("../controllers/studentController");
 const User = require("../models/user");
 const bcrypt = require("bcryptjs");
+const sendEmail = require("../utils/sendEmail");
 
 
 router.use(protect);
@@ -420,7 +421,8 @@ for (const ph of (student.paymentHistory || [])) {
               paymentMode: ph.paymentMode || 'N/A',
               paymentId:   ph.paymentId   || '',
               feeType:     of_.feeName || 'Other Fee',
-              amount:      of_.amount
+              amount:      of_.amount,
+              verified:    (student.verifiedReceipts || []).includes(ph.receiptNo)
             });
           }
         }
@@ -1028,6 +1030,8 @@ student.markModified("feeSchedule");
 );
 
 
+
+
 console.log(`✅ Payment recorded for ${student.fullName}`);
     console.log(`💰 Total: ₹${totalPaid}, Receipt: ${receiptNo}`);
     console.log(`📅 Months: ${updatedMonths.join(", ")}`);
@@ -1054,6 +1058,16 @@ console.log(`✅ Payment recorded for ${student.fullName}`);
     });
   }
 });
+
+    if (student.email) {
+      sendEmail({
+        to: student.email,
+        subject: `Fee receipt ${receiptNo}`,
+        html: `<h3>IIT Computer Institute</h3>
+          <p>Dear ${student.fullName}, we received <b>₹${totalPaid}</b> on ${new Date(paymentDate).toLocaleDateString("en-GB")}.</p>
+          <p>Receipt No: <b>${receiptNo}</b><br>Payment mode: ${paymentMode}</p>`,
+      }).catch((e) => console.error("Receipt email failed:", e.message));
+    }
 
 // ========== NEW FEE MANAGEMENT ROUTES ==========
 
