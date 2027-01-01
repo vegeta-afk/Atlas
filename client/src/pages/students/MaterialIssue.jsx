@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { studentAPI, materialAPI } from "../../services/api";
 import { Search, Plus, Package, X, Edit2, Trash2, ArrowLeft, Eye } from "lucide-react";
 import "./MaterialIssue.css";
+import * as XLSX from "xlsx";
 
 const MaterialIssue = () => {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -316,6 +317,34 @@ const MaterialIssue = () => {
     return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
   };
 
+    const exportToExcel = () => {
+    const rows = filteredStudents.map((student) => {
+      const isIssued = (m) => !!issuesMap[`${student._id}_${m._id}`]?.issued;
+      const lastDate = getLastIssueDate(student);
+      const row = {
+        "Student ID": student.studentId,
+        "Date of Admission": student.admissionDate ? formatDate(student.admissionDate) : "",
+        "Student Name": student.fullName,
+        "Course": student.course || "",
+        "Batch": getBatchDisplay(student),
+        "Materials Issued": `${materials.filter(isIssued).length} / ${materials.length}`,
+        "Material Issue Date": lastDate ? formatDate(lastDate) : "",
+      };
+      materials.forEach((m) => {
+        row[`Item: ${m.name}`] = isIssued(m) ? "Issued" : "Pending";
+      });
+      return row;
+    });
+
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    sheet["!cols"] = Object.keys(rows[0]).map((key) => ({
+      wch: Math.max(key.length, ...rows.map((r) => String(r[key] ?? "").length)) + 2,
+    }));
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, "Material Issue");
+    XLSX.writeFile(book, `Material_Issue_${new Date().toLocaleDateString("en-CA")}.xlsx`);
+  };
+
   
 
   return (
@@ -502,6 +531,14 @@ const MaterialIssue = () => {
                         <option key={batch} value={batch}>{batch}</option>
                       ))}
                     </select>
+                                        <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={exportToExcel}
+                      disabled={filteredStudents.length === 0}
+                    >
+                      Export to Excel
+                    </button>
                   </div>
 
                   <div className="table-container">
