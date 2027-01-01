@@ -335,7 +335,13 @@ const ViewAdmission = () => {
             </div>
             <div className="va-field-row">
               <span className="va-field-label">Caste</span>
-              <span className="va-field-value va-uppercase">{d.cast || "N/A"}</span>
+              <span className="va-field-value">
+  {!d.cast
+    ? "N/A"
+    : ["sc", "st", "obc"].includes(d.cast.toLowerCase())
+      ? d.cast.toUpperCase()
+      : d.cast.charAt(0).toUpperCase() + d.cast.slice(1).toLowerCase()}
+</span>
             </div>
             <div className="va-field-row">
               <span className="va-field-label">Category</span>
