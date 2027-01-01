@@ -83,9 +83,6 @@ const SingleFeeRow = ({ fee, allCourseFeeSchedules, setAllCourseFeeSchedules, to
               <span className="px-1.5 bg-indigo-100 text-indigo-700 rounded text-xs font-bold">{fee.courseShortName}</span>
             )}
           </div>
-          {!isExam && (fee.otherFeeRemaining || 0) > 0 && (
-            <div className="text-xs text-purple-700">{fee.otherFeeName || "Other"}: {formatCurrency(fee.otherFeeRemaining)} due</div>
-          )}
           {on && paying < due && (
             <div className="text-xs text-red-600">{formatCurrency(due - paying)} will remain due</div>
           )}
@@ -142,9 +139,6 @@ const SingleFeeRow = ({ fee, allCourseFeeSchedules, setAllCourseFeeSchedules, to
             {fee.description}
             {fee.status === "partial" && ` · Paid ${formatCurrency(fee.paidAmount || 0)} of ${formatCurrency(fee.totalAmount)}`}
           </div>
-          {(fee.otherFeeRemaining || 0) > 0 && (
-            <div className="text-xs text-purple-700">{fee.otherFeeName || "Other"}: {formatCurrency(fee.otherFeeRemaining)} due</div>
-          )}
           {fee.selected && inline && willRemain > 0 && (
             <div className="text-xs text-red-600">{formatCurrency(willRemain)} will be added to next month</div>
           )}
@@ -295,36 +289,35 @@ const OtherFeeRow = ({ fee, otherFeesList, setOtherFeesList, formatCurrency }) =
           }]
     );
 
-  return (
-    <div className="p-4 bg-purple-50">
-      <div className="flex items-center justify-between">
-        <label className="flex items-center space-x-4 cursor-pointer">
-          <input type="checkbox" checked={!!entry} onChange={toggle} className="h-5 w-5 rounded text-blue-600 cursor-pointer" />
-          <span className="font-medium text-gray-900">
-            {fee.month} - {name}
-            {fee.courseShortName && (
-              <span className="ml-2 px-1.5 py-0.5 bg-indigo-100 text-indigo-700 rounded text-xs font-bold">{fee.courseShortName}</span>
-            )}
-          </span>
-        </label>
-        <div className="flex items-center gap-3">
-          <span className="font-bold text-gray-900">{formatCurrency(fee.otherFeeRemaining)}</span>
-          {entry && (
-            <input
-              type="number"
-              aria-label={`Amount for ${name}`}
-              value={entry.amount}
-              min="0"
-              max={fee.otherFeeRemaining}
-              onWheel={(e) => e.target.blur()}
-              onChange={(e) => {
-                const amount = Math.min(Math.max(0, parseFloat(e.target.value) || 0), fee.otherFeeRemaining);
-                setOtherFeesList((prev) => prev.map((f) => (f.linkedFeeId === fee.id ? { ...f, amount } : f)));
-              }}
-              className="w-28 px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white"
-            />
+    return (
+    <div className={`flex items-center gap-3 px-3 py-2 ${entry ? "bg-blue-50" : "hover:bg-gray-50"}`}>
+      <input type="checkbox" checked={!!entry} onChange={toggle} aria-label={`Select ${fee.month} - ${name}`}
+        className="h-4 w-4 rounded text-blue-600 cursor-pointer flex-shrink-0" />
+      <div className="flex-1 min-w-0">
+        <div className="text-sm font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
+          {fee.month} - {name}
+          {fee.courseShortName && (
+            <span className="px-1.5 bg-indigo-100 text-indigo-700 rounded text-xs font-bold">{fee.courseShortName}</span>
           )}
         </div>
+      </div>
+      <div className="text-sm font-semibold text-gray-900 whitespace-nowrap">{formatCurrency(fee.otherFeeRemaining)}</div>
+      <div className="w-24 flex-shrink-0">
+        {entry && (
+          <input
+            type="number"
+            aria-label={`Amount for ${name}`}
+            value={entry.amount}
+            min="0"
+            max={fee.otherFeeRemaining}
+            onWheel={(e) => e.target.blur()}
+            onChange={(e) => {
+              const amount = Math.min(Math.max(0, parseFloat(e.target.value) || 0), fee.otherFeeRemaining);
+              setOtherFeesList((prev) => prev.map((f) => (f.linkedFeeId === fee.id ? { ...f, amount } : f)));
+            }}
+            className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+          />
+        )}
       </div>
     </div>
   );
@@ -367,6 +360,8 @@ const [regFeeType, setRegFeeType] = useState('all');
 const [pendingFromDate, setPendingFromDate] = useState('');
 const [pendingToDate, setPendingToDate] = useState('');
 const [pendingSearchTerm, setPendingSearchTerm] = useState('');
+const [pendingFeeType, setPendingFeeType] = useState('all');
+const [pendingMonth, setPendingMonth] = useState('');
 
 
   // ✅ NEW: Course tab states
@@ -1262,6 +1257,50 @@ const activeBalance = activeTotalFee - totalPaid;
       return sum + balance;
     }, 0);
 
+    const toMonthKey = (date) => {
+    const d = new Date(date);
+    return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+
+  // Every unpaid amount of a student, split by fee type
+  const getPendingItems = (student) => {
+    const items = [];
+    const add = (category, label, month, amount, dueDate) => {
+      if (amount > 0) items.push({ category, label, month, amount, dueDate });
+    };
+
+    const admissionDue = (student.originalData?.admissionFee || 0) - (student.originalData?.admissionFeePaidAmount || 0);
+    add('admission', 'Admission Fee', toMonthKey(student.dateOfJoining), admissionDue, student.dateOfJoining);
+
+    getOverdueMonths(student).forEach(fee => {
+      const balance = fee.balanceAmount !== undefined ? fee.balanceAmount : (fee.totalFee || 0) - (fee.paidAmount || 0);
+      let month = '';
+      if (fee.dueDate) {
+        month = toMonthKey(fee.dueDate);
+      } else if (fee.monthNumber && student.dateOfJoining) {
+        const base = new Date(student.dateOfJoining);
+        month = toMonthKey(new Date(base.getFullYear(), base.getMonth() + fee.monthNumber - 1, 1));
+      }
+      const other = Math.min(balance, Math.max(0, (fee.otherFeeAmount || 0) - (fee.otherFeePaid || 0)));
+      const exam = fee.isExamMonth
+        ? Math.min(balance - other, Math.max(0, (fee.examFee || 0) - (fee.examPaid || 0)))
+        : 0;
+      add('monthly', 'Monthly Fee', month, balance - other - exam, fee.dueDate);
+      add('exam', 'Exam Fee', month, exam, fee.dueDate);
+      add('other', fee.otherFeeName || 'Other Fee', month, other, fee.dueDate);
+    });
+
+    return items;
+  };
+
+  const isPendingFilterOn = pendingFeeType !== 'all' || pendingMonth !== '';
+
+  const getFilteredPendingItems = (student) =>
+    getPendingItems(student).filter(item =>
+      (pendingFeeType === 'all' || item.category === pendingFeeType) &&
+      (!pendingMonth || item.month === pendingMonth)
+    );  
+
   const getDefaulterSeverity = (count) => {
     if (count <= 0) return null;
     if (count === 1) return { badgeBg: 'bg-yellow-100', badgeText: 'text-yellow-700', rowBg: '' };
@@ -1273,67 +1312,24 @@ const activeBalance = activeTotalFee - totalPaid;
   const buildPendingFeesExportRows = (studentsList) => {
     const rows = [];
     const EXPORT_HEADERS = ['Date of Admission', 'Student Name', 'Batch', 'Faculty', 'Course Name', 'Due Date', 'Fee Type', 'Monthly Due', 'Status'];
-    studentsList.forEach(student => {
+        studentsList.forEach(student => {
       const rawStatus = (student.status || student.originalData?.status || 'Active').toString();
-      const overdueList = getOverdueMonths(student);
-
-      const admissionFeeTotal = student.originalData?.admissionFee || 0;
-      const admissionFeePaid  = student.originalData?.admissionFeePaidAmount || 0;
-      const admissionFeeDue   = Math.max(0, admissionFeeTotal - admissionFeePaid);
-
       const baseInfo = {
         'Date of Admission': formatDate(student.dateOfJoining),
         'Student Name':      student.fullName,
-        'Batch':              student.batch || student.originalData?.batch || student.originalData?.batchTime || '—',
-        'Faculty':            student.faculty || student.originalData?.facultyAllot || '—',
-        'Course Name':        student.course,
-        'Status':             rawStatus,
+        'Batch':             student.batch || student.originalData?.batch || student.originalData?.batchTime || '—',
+        'Faculty':           student.faculty || student.originalData?.facultyAllot || '—',
+        'Course Name':       student.course,
+        'Status':            rawStatus,
       };
 
-      if (admissionFeeDue > 0) {
+      getFilteredPendingItems(student).forEach(item => {
         rows.push({
           ...baseInfo,
-          'Due Date':    formatDate(student.dateOfJoining),
-          'Fee Type':    'Admission Fee',
-          'Monthly Due': admissionFeeDue,
+          'Due Date':    item.dueDate ? formatDate(item.dueDate) : '—',
+          'Fee Type':    item.label,
+          'Monthly Due': item.amount,
         });
-      }
-
-      overdueList.forEach(fee => {
-        const balance = fee.balanceAmount !== undefined
-          ? fee.balanceAmount
-          : (fee.totalFee || 0) - (fee.paidAmount || 0);
-        const monthLabel = fee.month || `Month ${fee.monthNumber}`;
-        const dueDateLabel = fee.dueDate ? formatDate(fee.dueDate) : '—';
-
-        if (fee.isExamMonth) {
-          const examRemaining    = Math.max(0, (fee.examFee || 0) - (fee.examPaid || 0));
-          const monthlyRemaining = Math.max(0, balance - examRemaining);
-
-          if (monthlyRemaining > 0) {
-            rows.push({
-              ...baseInfo,
-              'Due Date':    dueDateLabel,
-              'Fee Type':    'Monthly Fee',
-              'Monthly Due': monthlyRemaining,
-            });
-          }
-          if (examRemaining > 0) {
-            rows.push({
-              ...baseInfo,
-              'Due Date':    dueDateLabel,
-              'Fee Type':    'Exam Fee',
-              'Monthly Due': examRemaining,
-            });
-          }
-        } else {
-          rows.push({
-            ...baseInfo,
-            'Due Date':    dueDateLabel,
-            'Fee Type':    'Monthly Fee',
-            'Monthly Due': balance,
-          });
-        }
       });
     });
 
@@ -1393,9 +1389,13 @@ const feeTypeOptions = [
 const totalRegPages   = Math.max(1, Math.ceil(filteredRegisterData.length / REG_PAGE_SIZE));
 const paginatedRegister = filteredRegisterData.slice((regPage - 1) * REG_PAGE_SIZE, regPage * REG_PAGE_SIZE);
 
+    const pendingBase = isPendingFilterOn
+    ? pendingStudents.filter(s => getFilteredPendingItems(s).length > 0)
+    : defaulterStudents;
+
   const monthFilteredDefaulters = defaulterMonthFilter >= 6
-  ? defaulterStudents
-  : defaulterStudents.filter(s => getOverdueMonths(s).length === defaulterMonthFilter);
+  ? pendingBase
+  : pendingBase.filter(s => getOverdueMonths(s).length === defaulterMonthFilter);
 
 
 const toggleVerified = async (record) => {
@@ -2014,12 +2014,26 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
         className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-red-500 focus:outline-none"
       />
     </div>
-    {(pendingFromDate || pendingToDate) && (
-      <button
-        onClick={() => { setPendingFromDate(''); setPendingToDate(''); }}
-        className="px-3 py-2 text-xs font-medium text-gray-500 hover:text-red-600 border border-gray-300 rounded-lg hover:bg-gray-50"
-      >
-        Clear
+        <div>
+      <label className="text-xs font-medium text-gray-500 block mb-1">Fee Type</label>
+      <select value={pendingFeeType} onChange={e => setPendingFeeType(e.target.value)}
+        className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-red-500 focus:outline-none">
+        <option value="all">All Fee Types</option>
+        <option value="admission">Admission Fee</option>
+        <option value="monthly">Monthly Fee</option>
+        <option value="exam">Exam Fee</option>
+        <option value="other">Other Fees</option>
+      </select>
+    </div>
+    <div>
+      <label className="text-xs font-medium text-gray-500 block mb-1">Fee Month</label>
+      <input type="month" value={pendingMonth} onChange={e => setPendingMonth(e.target.value)}
+        className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-red-500 focus:outline-none" />
+    </div>
+    {isPendingFilterOn && (
+      <button onClick={() => { setPendingFeeType('all'); setPendingMonth(''); }}
+        className="px-3 py-2 text-xs font-medium text-gray-500 hover:text-red-600 border border-gray-300 rounded-lg hover:bg-gray-50">
+        Clear Fee Filter
       </button>
     )}
     <div className="flex items-center gap-3 bg-gray-100 rounded-xl px-4 py-2">
@@ -2153,7 +2167,16 @@ const displayedDefaulters = monthFilteredDefaulters.filter(s => {
  
                   {/* Overdue Months — clickable badge opens modal */}
                   <td className="px-4 py-4">
-                    {overdueList.length === 0 ? (
+                    {isPendingFilterOn ? (
+                      <div className="text-xs">
+                        {getFilteredPendingItems(student).map((item, i) => (
+                          <div key={i} className="text-gray-600 whitespace-nowrap">
+                            {item.label} ({new Date(`${item.month}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}):{' '}
+                            <span className="font-semibold text-red-600">{formatCurrency(item.amount)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : overdueList.length === 0 ? (
                       <span className="text-xs text-gray-400">No overdue</span>
                     ) : (
                       <button
