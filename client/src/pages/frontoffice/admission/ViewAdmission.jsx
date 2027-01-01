@@ -354,7 +354,7 @@ const ViewAdmission = () => {
           </div>
         </div>
 
-        {/* Academic & Course Information */}
+                {/* Academic & Course Information */}
         <div className="va-card">
           <div className="va-card-header">
             <BookOpen size={18} />
@@ -362,27 +362,20 @@ const ViewAdmission = () => {
           </div>
           <div className="va-card-body">
             <div className="va-field-row">
-              <span className="va-field-label">Last Qualification</span>
-              <span className="va-field-value">{d.lastQualification || "N/A"}</span>
-            </div>
-            <div className="va-field-row">
-              <span className="va-field-label">Year of Passing</span>
-              <span className="va-field-value">{d.yearOfPassing || "N/A"}</span>
+              <span className="va-field-label">Admission Date</span>
+              <span className="va-field-value">
+                <Calendar size={14} style={{ marginRight: 6, opacity: 0.6 }} />
+                {formatDate(d.admissionDate || d.createdAt)}
+              </span>
             </div>
             <div className="va-field-row">
               <span className="va-field-label">Course</span>
               <span className="va-field-value va-highlight">{d.course || "N/A"}</span>
             </div>
-                            <div className="va-field-row">
-                  <span className="va-field-label">Duration</span>
-                  <span className="va-field-value">{formatDuration(courseDuration) || "N/A"}</span>
-                </div>
-            {d.specialization && (
-              <div className="va-field-row">
-                <span className="va-field-label">Specialization</span>
-                <span className="va-field-value">{d.specialization}</span>
-              </div>
-            )}
+            <div className="va-field-row">
+              <span className="va-field-label">Duration</span>
+              <span className="va-field-value">{formatDuration(courseDuration) || "N/A"}</span>
+            </div>
             <div className="va-field-row">
               <span className="va-field-label">Batch Time</span>
               <span className="va-field-value">
@@ -395,12 +388,19 @@ const ViewAdmission = () => {
               <span className="va-field-value">{d.facultyAllot || "Not Allotted"}</span>
             </div>
             <div className="va-field-row">
-      <span className="va-field-label">Admission Date</span>
-      <span className="va-field-value">
-        <Calendar size={14} style={{ marginRight: 6, opacity: 0.6 }} />
-        {formatDate(d.admissionDate || d.createdAt)}
-      </span>
-    </div>
+              <span className="va-field-label">Last Qualification</span>
+              <span className="va-field-value">{d.lastQualification || "N/A"}</span>
+            </div>
+            <div className="va-field-row">
+              <span className="va-field-label">Year of Passing</span>
+              <span className="va-field-value">{d.yearOfPassing || "N/A"}</span>
+            </div>
+            {d.specialization && (
+              <div className="va-field-row">
+                <span className="va-field-label">Specialization</span>
+                <span className="va-field-value">{d.specialization}</span>
+              </div>
+            )}
           </div>
         </div>
 
