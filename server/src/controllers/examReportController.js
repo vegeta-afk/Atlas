@@ -13,6 +13,13 @@ const getExamDate = (feeSchedule, startDate, monthNum) => {
   return new Date(month.getFullYear(), month.getMonth() + 1, 0);
 };
 
+// Whole calendar days, ignoring the time stored with the date
+const daysUntil = (date, today) => {
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+  return Math.round((day - today) / (1000 * 60 * 60 * 24));
+};
+
 // Running students plus anyone with a course on hold (fees/exam pending)
 const reportStudents = {
   $or: [
@@ -140,13 +147,12 @@ exports.getUpcomingExamReport = async (req, res) => {
             examDate = new Date(overrideMap[overrideKey]);
           }
 
-          const diffTime = examDate - today;
-          const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          const daysLeft = daysUntil(examDate, today);
 
           const matchedSubmission = submissionByExamIndex[index] || null;
           const isCompleted = !!matchedSubmission;
-          const isOnHold = student.primaryCourseStatus === "on_hold";
-          const isOverdue = !isCompleted && (isOnHold || daysLeft < 0);
+          // Due from the exam date onwards; a hold does not change this
+          const isOverdue = !isCompleted && daysLeft <= 0;
           const isManuallyDue = !isCompleted && dueKeys.has(overrideKey);
 
           const feeEntry = (student.feeSchedule || []).find(f => f.monthNumber === monthNum);
@@ -246,11 +252,11 @@ exports.getUpcomingExamReport = async (req, res) => {
             examDate = new Date(overrideMap[overrideKey]);
           }
 
-          const daysLeft = Math.ceil((examDate - today) / (1000 * 60 * 60 * 24));
+          const daysLeft = daysUntil(examDate, today);
 
           const matchedSubmission = acSubmissionByExamIndex[index] || null;
           const isCompleted = !!matchedSubmission;
-          const isOverdue = !isCompleted && (ac.status === "on_hold" || daysLeft < 0);
+          const isOverdue = !isCompleted && daysLeft <= 0;
           const isManuallyDue = !isCompleted && dueKeys.has(overrideKey);
 
           const feeEntry = (ac.feeSchedule || []).find(f => f.monthNumber === monthNum);

@@ -2118,8 +2118,16 @@ exports.getTestEligibilityReport = async (req, res) => {
       // via courseCode or an active additionalCourses entry — batch-independent
       const targetCourseId = test.courseId?._id?.toString() || test.courseId?.toString();
 
-      const candidateStudents = await Student.find({ isActive: true, status: 'active' })
-        .select('studentId fullName courseCode additionalCourses admissionDate manuallyDueExamKeys feeSchedule')
+      // Active students plus anyone with a course on hold, same as Upcoming Exam Report
+      const candidateStudents = await Student.find({
+        isActive: true,
+        $or: [
+          { status: 'active' },
+          { primaryCourseStatus: 'on_hold' },
+          { additionalCourses: { $elemMatch: { status: 'on_hold', isActive: { $ne: false } } } },
+        ],
+      })
+        .select('studentId fullName courseCode additionalCourses admissionDate manuallyDueExamKeys manualExamDateOverrides feeSchedule primaryCourseStatus')
         .populate('courseCode', 'examMonths courseShortName')
         .lean();
 
@@ -2159,6 +2167,8 @@ exports.getTestEligibilityReport = async (req, res) => {
               .map(f => f.monthNumber)
               .sort((a, b) => a - b);
 
+        if ((isPrimary ? s.primaryCourseStatus : ac?.status) === 'discontinued') return false;
+
         const monthNum = examMonths[examIndex];
         if (!monthNum) return false;
 
@@ -2166,11 +2176,16 @@ exports.getTestEligibilityReport = async (req, res) => {
         const dueDate = feeSchedule.find(f => f.monthNumber === monthNum)?.dueDate;
         const base = new Date(dueDate || startDate);
         const offset = dueDate ? 0 : monthNum - 1;
-        const examDate = new Date(base.getFullYear(), base.getMonth() + offset + 1, 0);
+        let examDate = new Date(base.getFullYear(), base.getMonth() + offset + 1, 0);
 
-        const daysLeft = Math.ceil((examDate - today) / (1000 * 60 * 60 * 24));
-        const isOverdue = daysLeft < 0;
+        // A manually changed exam date wins
         const dueKey = `${targetCourseId}_${semesterNumber}`;
+        const override = (s.manualExamDateOverrides || []).find(o => o.key === dueKey);
+        if (override) examDate = new Date(override.examDate);
+        examDate.setHours(0, 0, 0, 0);
+
+        const daysLeft = Math.round((examDate - today) / (1000 * 60 * 60 * 24));
+        const isOverdue = daysLeft <= 0;
         const isManuallyDue = (s.manuallyDueExamKeys || []).includes(dueKey);
         const isDueOrSoon = daysLeft <= 10 || isOverdue || isManuallyDue;
 
