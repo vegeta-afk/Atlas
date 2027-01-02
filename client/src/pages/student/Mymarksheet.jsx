@@ -27,8 +27,18 @@ const MyMarksheet = () => {
 
   useEffect(() => { fetchMarksheet(); }, []);
 
-  const fetchMarksheet = async () => {
-    setLoading(true);
+  // A timed result ran out: reload quietly and close its answers
+  useEffect(() => {
+    if (!data?.refreshInSeconds) return;
+    const timer = setTimeout(() => {
+      setReviewId(null);
+      fetchMarksheet(true);
+    }, data.refreshInSeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [data]);
+
+  const fetchMarksheet = async (quiet) => {
+    if (!quiet) setLoading(true);
     try {
       const res = await fetch(`${BASE_URL}/api/exam/tests/student/marksheet`, {
         headers: { Authorization: `Bearer ${getToken()}` },
@@ -59,7 +69,7 @@ const MyMarksheet = () => {
         <div className="text-center">
           <AlertCircle size={48} className="text-gray-300 mx-auto mb-3" />
           <p className="text-gray-600 font-medium">Could not load marksheet</p>
-          <button onClick={fetchMarksheet} className="mt-3 text-blue-500 text-sm hover:underline">
+          <button onClick={() => fetchMarksheet()} className="mt-3 text-blue-500 text-sm hover:underline">
             Try again
           </button>
         </div>

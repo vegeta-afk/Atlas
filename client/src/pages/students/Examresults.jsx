@@ -21,6 +21,8 @@ const ExamResults = () => {
   const [filterStatus, setFilterStatus] = useState("all");
   const [publishing, setPublishing] = useState({});
   const [reviewId, setReviewId] = useState(null);
+  const [timerMinutes, setTimerMinutes] = useState(0); // 0 = no timer
+  const [now, setNow] = useState(Date.now());
   const [toast, setToast] = useState(null);
 
   const showToast = (msg, type = "success") => {
@@ -56,7 +58,11 @@ const ExamResults = () => {
       });
       const data = await res.json();
       if (data.success) {
-        setSubmissions(data.data.submissions || []);
+        setSubmissions((data.data.submissions || []).map((s) => ({
+          ...s,
+          expiresAt: s.secondsLeft === null ? null : Date.now() + s.secondsLeft * 1000,
+        })));
+        setNow(Date.now());
         setSelectedTest(data.data.test);
       }
     } catch (e) {
@@ -64,6 +70,32 @@ const ExamResults = () => {
     } finally {
       setSubmissionsLoading(false);
     }
+  };
+
+  // Count down timed results; flip the button back to "Publish" at zero
+  const hasTimer = submissions.some((s) => s.isPublished && s.expiresAt);
+  useEffect(() => {
+    if (!hasTimer) return;
+    const tick = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      setSubmissions((prev) =>
+        prev.some((s) => s.expiresAt && s.expiresAt <= time)
+          ? prev.map((s) =>
+              s.expiresAt && s.expiresAt <= time ? { ...s, isPublished: false, expiresAt: null } : s
+            )
+          : prev
+      );
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [hasTimer]);
+
+  const timeLeft = (expiresAt) => {
+    const total = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+    const h = Math.floor(total / 3600);
+    const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+    const s = String(total % 60).padStart(2, "0");
+    return h ? `${h}:${m}:${s}` : `${m}:${s}`;
   };
 
   const togglePublish = async (submissionId, currentStatus) => {
@@ -77,7 +109,7 @@ const ExamResults = () => {
             "Content-Type": "application/json",
             Authorization: `Bearer ${getToken()}`,
           },
-          body: JSON.stringify({ publish: !currentStatus }),
+          body: JSON.stringify({ publish: !currentStatus, minutes: timerMinutes }),
         }
       );
       const data = await res.json();
@@ -85,10 +117,15 @@ const ExamResults = () => {
         setSubmissions((prev) =>
           prev.map((s) =>
             s._id === submissionId
-              ? { ...s, isPublished: !currentStatus }
+              ? {
+                  ...s,
+                  isPublished: !currentStatus,
+                  expiresAt: !currentStatus && timerMinutes ? Date.now() + timerMinutes * 60000 : null,
+                }
               : s
           )
         );
+        setNow(Date.now());
         showToast(
           !currentStatus
             ? "Result published to student ✓"
@@ -265,13 +302,31 @@ const ExamResults = () => {
                         {submissions.length} submissions
                       </p>
                     </div>
-                    <button
-                      onClick={publishAll}
-                      className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors"
-                    >
-                      <CheckCircle size={16} />
-                      Publish All Results
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <label className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-600">
+                        <Clock size={16} />
+                        <input
+                          type="number"
+                          min="0"
+                          max="1440"
+                          value={timerMinutes || ""}
+                          onChange={(e) =>
+                            setTimerMinutes(Math.min(1440, Math.max(0, Math.floor(Number(e.target.value) || 0))))
+                          }
+                          placeholder="No timer"
+                          className="w-20 bg-transparent focus:outline-none"
+                          title="How long results stay published (minutes)"
+                        />
+                        <span>min</span>
+                      </label>
+                      <button
+                        onClick={publishAll}
+                        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors"
+                      >
+                        <CheckCircle size={16} />
+                        Publish All Results
+                      </button>
+                    </div>
                   </div>
 
                   {/* Stats Row */}
@@ -540,7 +595,7 @@ const ExamResults = () => {
                                   {publishing[sub._id]
                                     ? "Updating..."
                                     : sub.isPublished
-                                    ? "Published"
+                                    ? sub.expiresAt ? `Published ${timeLeft(sub.expiresAt)}` : "Published"
                                     : "Publish"}
                                 </button>
                               </td>

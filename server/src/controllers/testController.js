@@ -867,6 +867,7 @@ exports.getSubmissionReview = async (req, res) => {
 // @access  Private (Student): own, published results only
 exports.getMyReview = async (req, res) => {
   try {
+    await expirePublished();
     const student = await Student.findOne({ studentId: req.user.studentId });
     await sendReview(res, student && await TestSubmission.findOne({
       _id: req.params.submissionId, studentId: student._id, isPublished: true,
@@ -929,6 +930,12 @@ exports.editSubmissionAnswers = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
+
+// Hide results whose publish timer has run out. Runs before results are read.
+const expirePublished = () => TestSubmission.updateMany(
+  { isPublished: true, publishUntil: { $lte: new Date() } },
+  { $set: { isPublished: false, publishUntil: null, publishedAt: null, publishedBy: null } }
+);
 
 async function gradeAndSave(test, student, answers, startedAt, timeTaken) {
     // Get attempt number
@@ -1161,6 +1168,7 @@ exports.autoSubmitExpiredSessions = async () => {
 // @access  Private (Admin/Faculty)
 exports.getTestResults = async (req, res) => {
   try {
+    await expirePublished();
     const submissions = await TestSubmission.find({ testId: req.params.id })
       .populate("studentId", "fullName admissionNo studentId")
       .sort({ marksObtained: -1 });
@@ -1204,6 +1212,7 @@ exports.getTestResults = async (req, res) => {
 // @access  Private (Admin)
 exports.getStudentResults = async (req, res) => {
   try {
+    await expirePublished();
     const mongoose = require("mongoose");
     const { studentId } = req.params;
     const isObjectId = mongoose.Types.ObjectId.isValid(studentId);
@@ -1519,13 +1528,15 @@ exports.publishResult = async (req, res) => {
   try {
     const { submissionId } = req.params;
     const { publish } = req.body; // true or false
+    const minutes = Number(req.body.minutes) || 0; // 0 = no timer
 
     const submission = await TestSubmission.findByIdAndUpdate(
       submissionId,
       {
         isPublished: publish,
         publishedAt: publish ? new Date() : null,
-        publishedBy: publish ? req.user.id : null
+        publishedBy: publish ? req.user.id : null,
+        publishUntil: publish && minutes > 0 ? new Date(Date.now() + minutes * 60 * 1000) : null
       },
       { new: true }
     ).populate('studentId', 'fullName studentId');
@@ -1556,6 +1567,7 @@ exports.publishResult = async (req, res) => {
 // @access  Private (Admin)
 exports.getTestSubmissions = async (req, res) => {
   try {
+    await expirePublished();
     const submissions = await TestSubmission.find({ testId: req.params.id })
       .populate('studentId', 'fullName studentId admissionNo course batchTime')
       .sort({ submittedAt: -1 })
@@ -1584,7 +1596,10 @@ exports.getTestSubmissions = async (req, res) => {
           isPassed: s.isPassed,
           submittedAt: s.submittedAt,
           isPublished: s.isPublished,
-          publishedAt: s.publishedAt
+          publishedAt: s.publishedAt,
+          secondsLeft: s.publishUntil
+            ? Math.max(0, Math.ceil((s.publishUntil - Date.now()) / 1000))
+            : null
         }))
       }
     });
@@ -1600,6 +1615,7 @@ exports.getTestSubmissions = async (req, res) => {
 // @access  Private (Student)
 exports.getMyResults = async (req, res) => {
   try {
+    await expirePublished();
     const User = require('../models/user');
     const userRecord = await User.findById(req.user.id).select('studentId');
     const student = await Student.findOne({ studentId: userRecord.studentId });
@@ -1633,6 +1649,7 @@ exports.getMyResults = async (req, res) => {
 // @access  Private (Student)
 exports.getMyMarksheet = async (req, res) => {
   try {
+    await expirePublished();
     const User = require('../models/user');
     const userRecord = await User.findById(req.user.id).select('studentId');
     const student = await Student.findOne({ studentId: userRecord.studentId })
@@ -1670,6 +1687,9 @@ exports.getMyMarksheet = async (req, res) => {
         student,
         monthlyExams,
         semesterExams,
+        // Lets the page reload when the next timed result expires
+        refreshInSeconds: Math.min(...results.filter(r => r.publishUntil)
+          .map(r => Math.max(1, Math.ceil((r.publishUntil - Date.now()) / 1000)))) || null,
         summary: {
           totalExams: results.length,
           passed: results.filter(r => r.isPassed).length,

@@ -82,6 +82,9 @@ const testSubmissionSchema = new mongoose.Schema(
 publishedAt: {
   type: Date
 },
+publishUntil: {
+  type: Date   // timed publish: hidden again after this
+},
 publishedBy: {
   type: mongoose.Schema.Types.ObjectId,
   ref: 'User'
