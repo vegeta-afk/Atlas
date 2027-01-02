@@ -572,6 +572,7 @@ const ExamResults = () => {
         <AnswerReviewModal
           path={`/api/exam/tests/submissions/${reviewId}/review`}
           onClose={() => setReviewId(null)}
+          onSaved={() => fetchSubmissions(selectedTest._id)}
         />
       )}
     </div>

@@ -877,6 +877,59 @@ exports.getMyReview = async (req, res) => {
   }
 };
 
+// @desc    Admin corrects answers; score, grade and pass/fail are recalculated
+// @route   PUT /api/exam/tests/submissions/:submissionId/answers
+// @access  Private (Admin)
+exports.editSubmissionAnswers = async (req, res) => {
+  try {
+    const changes = Array.isArray(req.body.changes) ? req.body.changes : [];
+    const submission = await TestSubmission.findById(req.params.submissionId);
+    if (!submission) {
+      return res.status(404).json({ success: false, message: "Result not found" });
+    }
+    if (!changes.length) {
+      return res.status(400).json({ success: false, message: "Nothing to change" });
+    }
+
+    const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+    for (const change of changes) {
+      const answer = submission.answers[change.index];
+      if (!answer) {
+        return res.status(400).json({ success: false, message: "Invalid question" });
+      }
+      if (typeof change.selectedOption === "string") {
+        // Keep the student's own answer on record
+        if (answer.originalOption === undefined) answer.originalOption = answer.selectedOption || "";
+        answer.selectedOption = change.selectedOption;
+        answer.isCorrect = same(change.selectedOption, answer.correctAnswer);
+      } else {
+        // Written answers have no options: admin decides right or wrong
+        answer.isCorrect = !!change.isCorrect;
+      }
+      answer.marksAwarded = answer.isCorrect ? answer.maxMarks : 0;
+    }
+
+    const list = submission.answers;
+    submission.correctAnswers = list.filter(a => a.isCorrect).length;
+    submission.wrongAnswers = list.filter(a => !a.isCorrect && a.selectedOption).length;
+    submission.skippedQuestions = list.filter(a => !a.isCorrect && !a.selectedOption).length;
+    submission.attemptedQuestions = list.length - submission.skippedQuestions;
+    submission.marksObtained = list.reduce((sum, a) => sum + a.marksAwarded, 0);
+    submission.percentage = submission.maxMarks > 0
+      ? Math.round((submission.marksObtained / submission.maxMarks) * 100)
+      : 0;
+    submission.editedAt = new Date();
+    submission.editedBy = req.user.id;
+
+    await submission.save(); // the model sets grade and isPassed
+    await sendReview(res, submission);
+  } catch (error) {
+    console.error("Edit result error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
 async function gradeAndSave(test, student, answers, startedAt, timeTaken) {
     // Get attempt number
     const attemptCount = await TestSubmission.countDocuments({

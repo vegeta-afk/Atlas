@@ -20,6 +20,8 @@ router.get('/regular/courses', authorize('admin', 'faculty', 'instructor'), test
 router.get('/regular/topics', authorize('admin', 'faculty', 'instructor'), testController.getRegularExamTopics);
 router.get('/regular/students', authorize('admin', 'faculty', 'instructor'), testController.getRegularExamStudents);
 
+router.put('/submissions/:submissionId/answers', authorize('admin'), testController.editSubmissionAnswers);
+
 // Submissions publish (static path — must be before /:id)
 router.put('/submissions/:submissionId/publish', authorize('admin'), testController.publishResult); // ✅ moved up
 

@@ -39,11 +39,16 @@ const testSubmissionSchema = new mongoose.Schema(
         correctAnswer:  { type: String },   // correct answer
         options:        [{ type: String }], // choices as they were at submit time
         isCorrect:      { type: Boolean, default: false },
+        originalOption: { type: String },   // student's own answer, if admin changed it
         marksAwarded:   { type: Number, default: 0 },
         maxMarks:       { type: Number, default: 1 },
         timeTaken:      { type: Number, default: 0 }, // seconds
       },
     ],
+
+    // ── Set when admin edits a result ──────────────────
+    editedAt: { type: Date },
+    editedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 
     // ── Score summary ──────────────────────────────────
     totalQuestions:    { type: Number, default: 0 },
