@@ -317,7 +317,7 @@ const ExamResults = () => {
                           className="w-20 bg-transparent focus:outline-none"
                           title="How long results stay published (hours)"
                         />
-                        <span>hr</span>
+                        <span>Hrs</span>
                       </label>
                       <button
                         onClick={publishAll}
