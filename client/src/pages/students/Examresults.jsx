@@ -21,7 +21,8 @@ const ExamResults = () => {
   const [filterStatus, setFilterStatus] = useState("all");
   const [publishing, setPublishing] = useState({});
   const [reviewId, setReviewId] = useState(null);
-  const [timerMinutes, setTimerMinutes] = useState(0); // 0 = no timer
+  const [timerHours, setTimerHours] = useState(""); // empty = no timer
+  const timerMinutes = Math.round(Math.min(24, Math.max(0, Number(timerHours) || 0)) * 60);
   const [now, setNow] = useState(Date.now());
   const [toast, setToast] = useState(null);
 
@@ -308,16 +309,15 @@ const ExamResults = () => {
                         <input
                           type="number"
                           min="0"
-                          max="1440"
-                          value={timerMinutes || ""}
-                          onChange={(e) =>
-                            setTimerMinutes(Math.min(1440, Math.max(0, Math.floor(Number(e.target.value) || 0))))
-                          }
+                          max="24"
+                          step="any"
+                          value={timerHours}
+                          onChange={(e) => setTimerHours(Number(e.target.value) > 24 ? "24" : e.target.value)}
                           placeholder="No timer"
                           className="w-20 bg-transparent focus:outline-none"
-                          title="How long results stay published (minutes)"
+                          title="How long results stay published (hours)"
                         />
-                        <span>min</span>
+                        <span>hr</span>
                       </label>
                       <button
                         onClick={publishAll}
