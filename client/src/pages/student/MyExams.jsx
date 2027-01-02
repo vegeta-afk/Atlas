@@ -60,10 +60,11 @@ const MyExams = () => {
   };
 
   const upcomingExams = exams.filter(e =>
-    e.status === "active" || e.status === "scheduled"
+    e.inProgress || ((e.status === "active" || e.status === "scheduled") &&
+      !(e.attempted && !e.allowMultipleAttempts))
   );
   const completedExams = exams.filter(e =>
-    e.status === "completed" || (e.attempted && !e.allowMultipleAttempts)
+    !e.inProgress && (e.status === "completed" || (e.attempted && !e.allowMultipleAttempts))
   );
 
   const currentExams = activeTab === "upcoming" ? upcomingExams : completedExams;
@@ -181,26 +182,11 @@ const MyExams = () => {
                       {exam.questionsPerStudent} questions • {exam.maxMarks} marks
                     </div>
                   </div>
-
-                  {/* Result if attempted */}
-                  {exam.attempted && exam.attemptDetails && (
-                    <div className="mt-4 p-3 bg-green-50 border border-green-100 rounded-xl">
-                      <div className="flex items-center gap-4 text-sm">
-                        <span className="text-green-700 font-semibold">Your Result:</span>
-                        <span className="text-green-800 font-bold">
-                          {exam.attemptDetails.marksObtained}/{exam.attemptDetails.totalMarks} marks
-                        </span>
-                        <span className="text-green-700">
-                          ({exam.attemptDetails.percentage?.toFixed(1)}%)
-                        </span>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* Action Button */}
                 <div className="flex-shrink-0">
-                  {exam.status === "active" && !exam.attempted && (
+                  {exam.status === "active" && !exam.attempted && !exam.inProgress && (
                     <button
                       onClick={() => navigate(`/student/exam/${exam._id}/instructions`, { state: { testName: exam.testName } })}
                       className="px-6 py-3 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition-colors flex items-center gap-2"
@@ -214,12 +200,21 @@ const MyExams = () => {
                       Already Attempted
                     </div>
                   )}
+                  {exam.inProgress && (
+                    <button
+                      onClick={() => navigate(`/student/exam/${exam._id}`)}
+                      className="px-6 py-3 bg-orange-500 text-white rounded-xl font-semibold hover:bg-orange-600 flex items-center gap-2"
+                    >
+                      <Play size={18} />
+                      Resume Exam
+                    </button>
+                  )}
                   {exam.status === "scheduled" && (
                     <div className="px-6 py-3 bg-blue-50 text-blue-600 rounded-xl text-sm text-center font-medium">
                       Not Started Yet
                     </div>
                   )}
-                  {exam.status === "completed" && (
+                  {exam.status === "completed" && !exam.inProgress && (
                     <div className="px-6 py-3 bg-purple-50 text-purple-600 rounded-xl text-sm text-center font-medium">
                       Exam Ended
                     </div>

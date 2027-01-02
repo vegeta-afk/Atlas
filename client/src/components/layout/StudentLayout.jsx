@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import StudentSidebar from './StudentSidebar';
 import Navbar from './Navbar';
 import './AdminLayout.css';
 
 const StudentLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  // Running exam: no sidebar or navbar to click away with
+  if (/^\/student\/exam\/[^/]+\/?$/.test(pathname)) {
+    return <Outlet />;
+  }
 
   return (
     <div className="admin-layout">

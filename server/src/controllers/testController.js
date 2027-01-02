@@ -656,7 +656,9 @@ exports.startTest = async (req, res) => {
       if (existingSession && existingSession.status !== 'not_started') {
         return res.status(400).json({
           success: false,
-          message: "You have already attempted this test"
+          message: existingSession.status === 'in_progress'
+            ? "This exam is already running. Resume it on the same device and browser, or contact admin."
+            : "You have already attempted this test"
         });
       }
     }
@@ -897,6 +899,12 @@ exports.submitTest = async (req, res) => {
       attemptNumber: attemptCount + 1,
     });
  
+    // Close the exam session only once the submission is saved
+    await TestSession.updateMany(
+      { testId: test._id, studentId: student._id, status: "in_progress" },
+      { $set: { status: "submitted", submittedAt: new Date(), endTime: new Date() } }
+    );
+
     // ── Update test stats ─────────────────────────────
     await Test.findByIdAndUpdate(test._id, {
       $inc: { totalAttempts: 1 },
@@ -905,18 +913,7 @@ exports.submitTest = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Test submitted successfully",
-      data: {
-        submissionId:    submission._id,
-        marksObtained,
-        maxMarks:        test.maxMarks,
-        percentage,
-        grade:           submission.grade,
-        isPassed:        submission.isPassed,
-        correctAnswers,
-        wrongAnswers,
-        totalQuestions,
-        attemptedQuestions,
-      },
+      data: { submissionId: submission._id },
     });
   } catch (error) {
     console.error("Submit test error:", error);
@@ -1236,14 +1233,18 @@ exports.getStudentTests = async (req, res) => {
       (t.examMode === 'semester' && allowedSemesterTestIds.has(t._id.toString()))
     );
 
-    // Check attempted sessions
+    // "Attempted" means a submission exists (or the session was closed)
+    const submissions = await TestSubmission.find({ studentId: student._id }).select('testId');
     const attemptedSessions = await TestSession.find({
       studentId: student._id
-    }).select('testId status marksObtained totalMarks percentage');
+    }).select('testId status');
 
-    const attemptedMap = {};
+    const attemptedIds = new Set(submissions.map(s => s.testId.toString()));
+    const inProgressIds = new Set();
     attemptedSessions.forEach(session => {
-      attemptedMap[session.testId.toString()] = session;
+      const id = session.testId.toString();
+      if (session.status === 'in_progress') inProgressIds.add(id);
+      else if (session.status !== 'not_started') attemptedIds.add(id);
     });
 
     const formattedTests = visibleTests.map(test => ({
@@ -1259,8 +1260,9 @@ exports.getStudentTests = async (req, res) => {
       endTime: test.endTime,
       status: test.status,
       allowMultipleAttempts: test.allowMultipleAttempts,
-      attempted: !!attemptedMap[test._id.toString()],
-      attemptDetails: attemptedMap[test._id.toString()] || null
+      attempted: attemptedIds.has(test._id.toString()),
+      inProgress: inProgressIds.has(test._id.toString()) &&
+        (test.allowMultipleAttempts || !attemptedIds.has(test._id.toString()))
     }));
 
     res.json({

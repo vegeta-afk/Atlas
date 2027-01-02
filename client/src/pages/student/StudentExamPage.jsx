@@ -73,6 +73,10 @@ const StudentExamPage = () => {
         setVisitedQuestions(new Set(parsed.visitedQuestions || [parsed.currentIndex || 0]));
         setTimeRemaining(restoredTimeRemaining);
         setLoading(false);
+        // Resumed outside fullscreen: ask to go back (same 15s rule)
+        if (restoredTimeRemaining > 0 && !isCurrentlyFullscreen()) {
+          setShowFullscreenWarning(true);
+        }
         return () => clearInterval(timerRef.current);
       } catch (e) {
         localStorage.removeItem(STORAGE_KEY);
@@ -97,6 +101,13 @@ const StudentExamPage = () => {
     }
     return () => clearInterval(timerRef.current);
   }, [timeRemaining, isSubmitted]);
+
+  // Time ran out while the student was away: submit the saved answers
+  useEffect(() => {
+    if (!loading && sessionId && questions.length && timeRemaining === 0 && !isSubmitted) {
+      handleSubmit(true);
+    }
+  }, [loading, sessionId]);
 
   // Mark question visited
   useEffect(() => {
