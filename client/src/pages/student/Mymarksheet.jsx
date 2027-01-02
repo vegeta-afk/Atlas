@@ -96,8 +96,17 @@ const MyMarksheet = () => {
           <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center">
+                <div className="relative w-16 h-16 flex-shrink-0 rounded-full bg-white/20 flex items-center justify-center overflow-hidden">
                   <GraduationCap size={28} className="text-white" />
+                  {/* Photo covers the icon; if it fails to load, the icon stays */}
+                  {student?.photo && student.photo !== "/default-avatar.png" && (
+                    <img
+                      src={student.photo}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover"
+                      onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    />
+                  )}
                 </div>
                 <div>
                   <h1 className="text-xl font-bold text-white">

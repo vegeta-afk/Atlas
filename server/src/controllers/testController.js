@@ -1654,7 +1654,7 @@ exports.getMyMarksheet = async (req, res) => {
     const User = require('../models/user');
     const userRecord = await User.findById(req.user.id).select('studentId');
     const student = await Student.findOne({ studentId: userRecord.studentId })
-      .select('fullName studentId admissionNo course batchTime admissionDate fatherName');
+      .select('fullName studentId admissionNo course batchTime admissionDate fatherName photo');
 
     if (!student) {
       return res.status(404).json({ success: false, message: "Student not found" });
