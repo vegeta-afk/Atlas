@@ -275,6 +275,15 @@ const hasScholarship = req.body.hasScholarship === true || req.body.hasScholarsh
 
     
 
+    // Block emails that already belong to another login account
+    const loginEmail = req.body.email?.toLowerCase().trim();
+    if (loginEmail && await require("../models/user").exists({ email: loginEmail })) {
+      return res.status(400).json({
+        success: false,
+        message: `${loginEmail} is already used by another account. Use a different email.`,
+      });
+    }
+
     // Create admission data
     const admissionData = {
       admissionNo: req.body.admissionNo,
@@ -438,6 +447,20 @@ console.log("🔍 BACKEND totalFees received:", req.body.totalFees);
 
     const oldStatus = admission.status;
 
+    // Block emails that already belong to another login account
+    const loginEmail = req.body.email?.toLowerCase().trim();
+    if (loginEmail && loginEmail !== (admission.email || "").toLowerCase().trim()) {
+      const User = require("../models/user");
+      const linked = await Student.findOne({ admissionId: admission._id });
+      const owner = await User.findOne({ email: loginEmail });
+      if (owner && (!linked || owner.studentId !== linked.studentId)) {
+        return res.status(400).json({
+          success: false,
+          message: `${loginEmail} is already used by another account. Use a different email.`,
+        });
+      }
+    }
+
     // ── Handle photo upload ─────────────────────────────────────────
     if (req.file) {
       const { uploadToCloudinary } = require("../config/cloudinary");
@@ -570,6 +593,9 @@ console.log("🔍 BACKEND totalFees received:", req.body.totalFees);
             await userAccount.save();
             await student.save();
             console.log(`✅ User account synced for ${student.studentId} → ${newEmail}`);
+          } else {
+            // No login yet (skipped at admission time): create it now
+            await createStudentUserAccount(student);
           }
         } catch (userSyncError) {
           console.error("⚠️ User sync failed:", userSyncError.message);

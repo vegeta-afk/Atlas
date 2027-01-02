@@ -1109,8 +1109,8 @@ const createStudentUserAccount = async (studentData) => {
     const bcrypt = require("bcryptjs");
 
     // ✅ Ensure we have a valid email (never empty string)
-    const email = studentData.email && studentData.email.trim() !== ""
-      ? studentData.email
+    let email = studentData.email && studentData.email.trim() !== ""
+      ? studentData.email.trim().toLowerCase()
       : `${studentData.studentId.toLowerCase()}@student.lms`;
 
     // ✅ Ensure we have a studentId
@@ -1119,17 +1119,17 @@ const createStudentUserAccount = async (studentData) => {
       return null;
     }
 
-    // Check if user already exists by studentId OR non-empty email
-    const existingUser = await User.findOne({
-      $or: [
-        ...(email ? [{ email }] : []),
-        { studentId: studentData.studentId }
-      ]
-    });
-
+    // Only this student's own account counts as "already exists"
+    const existingUser = await User.findOne({ studentId: studentData.studentId });
     if (existingUser) {
       console.log(`⚠️ User account already exists for: ${studentData.studentId}`);
       return existingUser;
+    }
+
+    // Email taken by someone else: still create the login with a placeholder email
+    if (await User.exists({ email })) {
+      console.warn(`⚠️ ${email} belongs to another account, using placeholder`);
+      email = `${studentData.studentId.toLowerCase()}@student.lms`;
     }
 
     const salt = await bcrypt.genSalt(10);
