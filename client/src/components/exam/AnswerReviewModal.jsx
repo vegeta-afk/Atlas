@@ -77,8 +77,8 @@ const AnswerReviewModal = ({ path, onClose, onSaved }) => {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4" style={{ zIndex: 2000 }} onClick={close}>
       <div className="bg-gray-50 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 p-5 bg-white rounded-t-2xl border-b">
-          <div>
+        <div className="flex items-center gap-3 p-5 bg-white rounded-t-2xl border-b">
+          <div className="flex-1">
             <h2 className="text-lg font-bold text-gray-900">{review?.testName || "Test review"}</h2>
             {review && (
               <p className="text-sm text-gray-500">
@@ -108,7 +108,7 @@ const AnswerReviewModal = ({ path, onClose, onSaved }) => {
               </div>
             )}
           </div>
-          <button onClick={close} className="justify-self-end p-2 rounded-lg hover:bg-gray-100" aria-label="Close">
+          <button onClick={close} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Close">
             <X size={20} />
           </button>
         </div>
