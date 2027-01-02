@@ -13,6 +13,15 @@ const getExamDate = (feeSchedule, startDate, monthNum) => {
   return new Date(month.getFullYear(), month.getMonth() + 1, 0);
 };
 
+// Running students plus anyone with a course on hold (fees/exam pending)
+const reportStudents = {
+  $or: [
+    { status: "active" },
+    { primaryCourseStatus: "on_hold" },
+    { additionalCourses: { $elemMatch: { status: "on_hold", isActive: { $ne: false } } } },
+  ],
+};
+
 // @desc    Get upcoming exam report
 // @route   GET /api/reports/exams/upcoming
 // @access  Private (Admin)
@@ -35,7 +44,7 @@ exports.getUpcomingExamReport = async (req, res) => {
     const TestSubmission = require("../models/TestSubmission");
 
     // Build filter object
-    const filter = { isActive: true, status: "active" };
+    const filter = { isActive: true, $and: [reportStudents] };
 
     if (search) {
       filter.$or = [
@@ -102,7 +111,7 @@ exports.getUpcomingExamReport = async (req, res) => {
       // ══════════════════════════════════════════════
       // PRIMARY COURSE
       // ══════════════════════════════════════════════
-      if (student.admissionDate && student.courseCode?.examMonths) {
+      if (student.primaryCourseStatus !== "discontinued" && student.admissionDate && student.courseCode?.examMonths) {
         const startDate = new Date(student.admissionDate);
         const examMonths = student.courseCode.examMonths
           .split(',')
@@ -136,7 +145,8 @@ exports.getUpcomingExamReport = async (req, res) => {
 
           const matchedSubmission = submissionByExamIndex[index] || null;
           const isCompleted = !!matchedSubmission;
-          const isOverdue = !isCompleted && daysLeft < 0;
+          const isOnHold = student.primaryCourseStatus === "on_hold";
+          const isOverdue = !isCompleted && (isOnHold || daysLeft < 0);
           const isManuallyDue = !isCompleted && dueKeys.has(overrideKey);
 
           const feeEntry = (student.feeSchedule || []).find(f => f.monthNumber === monthNum);
@@ -180,7 +190,7 @@ exports.getUpcomingExamReport = async (req, res) => {
               examMonth: monthNum,
               examDate: examDate.toISOString(),
               dateOfExam: examDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-              daysLeft: (isCompleted || isManuallyDue) ? 0 : (daysLeft >= 0 ? daysLeft : 0),
+              daysLeft: (isCompleted || isOverdue || isManuallyDue) ? 0 : (daysLeft >= 0 ? daysLeft : 0),
               status,
               examFeePaid,
               examFeeAmount,
@@ -204,7 +214,7 @@ exports.getUpcomingExamReport = async (req, res) => {
       // ADDITIONAL COURSES
       // ══════════════════════════════════════════════
       (student.additionalCourses || []).forEach((ac, acIndex) => {
-        if (!ac.isActive || !student.admissionDate) return;
+        if (!ac.isActive || ac.status === "discontinued" || !student.admissionDate) return;
 
         const acExamMonths = (ac.feeSchedule || [])
           .filter(f => f.isExamMonth)
@@ -240,7 +250,7 @@ exports.getUpcomingExamReport = async (req, res) => {
 
           const matchedSubmission = acSubmissionByExamIndex[index] || null;
           const isCompleted = !!matchedSubmission;
-          const isOverdue = !isCompleted && daysLeft < 0;
+          const isOverdue = !isCompleted && (ac.status === "on_hold" || daysLeft < 0);
           const isManuallyDue = !isCompleted && dueKeys.has(overrideKey);
 
           const feeEntry = (ac.feeSchedule || []).find(f => f.monthNumber === monthNum);
@@ -284,7 +294,7 @@ exports.getUpcomingExamReport = async (req, res) => {
               examMonth: monthNum,
               examDate: examDate.toISOString(),
               dateOfExam: examDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-              daysLeft: (isCompleted || isManuallyDue) ? 0 : (daysLeft >= 0 ? daysLeft : 0),
+              daysLeft: (isCompleted || isOverdue || isManuallyDue) ? 0 : (daysLeft >= 0 ? daysLeft : 0),
               status,
               examFeePaid,
               examFeeAmount,
