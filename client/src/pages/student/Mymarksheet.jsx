@@ -4,6 +4,7 @@ import {
   TrendingUp, Calendar, Clock, Star,
   BarChart3, RefreshCw, AlertCircle, GraduationCap
 } from "lucide-react";
+import AnswerReviewModal from "../../components/exam/AnswerReviewModal";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const getToken = () => sessionStorage.getItem("token") || localStorage.getItem("token");
@@ -22,6 +23,7 @@ const MyMarksheet = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("all");
+  const [reviewId, setReviewId] = useState(null);
 
   useEffect(() => { fetchMarksheet(); }, []);
 
@@ -223,6 +225,12 @@ const MyMarksheet = () => {
                               }`}>
                                 {exam.examType}
                               </span>
+                              <button
+                                onClick={() => setReviewId(exam._id)}
+                                className="px-3 py-1 rounded-md bg-white border border-blue-200 text-blue-600 font-medium hover:bg-blue-50"
+                              >
+                                View
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -294,6 +302,12 @@ const MyMarksheet = () => {
           Contact admin for any discrepancies.
         </p>
       </div>
+      {reviewId && (
+        <AnswerReviewModal
+          path={`/api/exam/tests/student/results/${reviewId}/review`}
+          onClose={() => setReviewId(null)}
+        />
+      )}
     </div>
   );
 };

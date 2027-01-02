@@ -4,6 +4,7 @@ import {
   Search, Filter, ChevronDown, Users, BarChart3,
   Clock, Star, TrendingUp, AlertCircle, RefreshCw
 } from "lucide-react";
+import AnswerReviewModal from "../../components/exam/AnswerReviewModal";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -19,6 +20,7 @@ const ExamResults = () => {
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [publishing, setPublishing] = useState({});
+  const [reviewId, setReviewId] = useState(null);
   const [toast, setToast] = useState(null);
 
   const showToast = (msg, type = "success") => {
@@ -508,6 +510,13 @@ const ExamResults = () => {
                               {/* Publish Toggle */}
                               <td className="px-5 py-4 text-center">
                                 <button
+                                  onClick={() => setReviewId(sub._id)}
+                                  className="p-2 mr-2 rounded-lg text-blue-600 hover:bg-blue-50 align-middle"
+                                  title="View answers"
+                                >
+                                  <Eye size={18} />
+                                </button>
+                                <button
                                   onClick={() =>
                                     togglePublish(sub._id, sub.isPublished)
                                   }
@@ -559,6 +568,12 @@ const ExamResults = () => {
           </div>
         </div>
       </div>
+      {reviewId && (
+        <AnswerReviewModal
+          path={`/api/exam/tests/submissions/${reviewId}/review`}
+          onClose={() => setReviewId(null)}
+        />
+      )}
     </div>
   );
 };

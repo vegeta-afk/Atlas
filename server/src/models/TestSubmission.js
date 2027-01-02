@@ -37,6 +37,7 @@ const testSubmissionSchema = new mongoose.Schema(
         questionText:   { type: String },
         selectedOption: { type: String },   // student's answer
         correctAnswer:  { type: String },   // correct answer
+        options:        [{ type: String }], // choices as they were at submit time
         isCorrect:      { type: Boolean, default: false },
         marksAwarded:   { type: Number, default: 0 },
         maxMarks:       { type: Number, default: 1 },

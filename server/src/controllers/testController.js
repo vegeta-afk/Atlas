@@ -819,6 +819,64 @@ async function finalizeSession(session, test, student, answers, auto) {
   }
 }
 
+const optionTexts = (q) => {
+  if (!q) return [];
+  if (q.questionType === "truefalse") return ["True", "False"];
+  return q.questionType === "mcq" ? (q.options || []).map(o => o.text) : [];
+};
+
+// Older submissions have no saved options, so read them from the question bank
+async function sendReview(res, submission) {
+  if (!submission) {
+    return res.status(404).json({ success: false, message: "Result not found" });
+  }
+  const questions = await Question.find({ _id: { $in: submission.answers.map(a => a.questionId) } });
+  const byId = new Map(questions.map(q => [String(q._id), q]));
+  res.json({
+    success: true,
+    data: {
+      testName: submission.testName,
+      studentName: submission.studentName,
+      marksObtained: submission.marksObtained,
+      maxMarks: submission.maxMarks,
+      answers: submission.answers.map(a => ({
+        questionText: a.questionText,
+        selectedOption: a.selectedOption,
+        correctAnswer: a.correctAnswer,
+        isCorrect: a.isCorrect,
+        marksAwarded: a.marksAwarded,
+        maxMarks: a.maxMarks,
+        options: a.options?.length ? [...a.options] : optionTexts(byId.get(String(a.questionId))),
+      })),
+    },
+  });
+}
+
+// @route   GET /api/exam/tests/submissions/:submissionId/review
+// @access  Private (Admin/Faculty)
+exports.getSubmissionReview = async (req, res) => {
+  try {
+    await sendReview(res, await TestSubmission.findById(req.params.submissionId));
+  } catch (error) {
+    console.error("Review error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// @route   GET /api/exam/tests/student/results/:submissionId/review
+// @access  Private (Student): own, published results only
+exports.getMyReview = async (req, res) => {
+  try {
+    const student = await Student.findOne({ studentId: req.user.studentId });
+    await sendReview(res, student && await TestSubmission.findOne({
+      _id: req.params.submissionId, studentId: student._id, isPublished: true,
+    }));
+  } catch (error) {
+    console.error("Review error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
 async function gradeAndSave(test, student, answers, startedAt, timeTaken) {
     // Get attempt number
     const attemptCount = await TestSubmission.countDocuments({
@@ -885,6 +943,7 @@ async function gradeAndSave(test, student, answers, startedAt, timeTaken) {
         questionText:   question.questionText,
         selectedOption: answer.selectedOption || "",
         correctAnswer,
+        options:        optionTexts(question),
         isCorrect,
         marksAwarded,
         maxMarks:       question.marks,
