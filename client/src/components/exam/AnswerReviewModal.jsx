@@ -77,26 +77,8 @@ const AnswerReviewModal = ({ path, onClose, onSaved }) => {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4" style={{ zIndex: 2000 }} onClick={close}>
       <div className="bg-gray-50 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4 p-5 bg-white rounded-t-2xl border-b">
-          {canEdit && review && (
-            <div className="flex gap-2">
-              {editing ? (
-                <>
-                  <button onClick={save} disabled={!changed || saving} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-medium disabled:opacity-50">
-                    {saving ? "Saving..." : "Save"}
-                  </button>
-                  <button onClick={cancel} disabled={saving} className="px-3 py-1.5 rounded-lg border text-sm">
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <button onClick={() => setEditing(true)} className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-blue-200 text-blue-600 text-sm font-medium hover:bg-blue-50">
-                  <Pencil size={14} /> Edit
-                </button>
-              )}
-            </div>
-          )}
-          <div className="flex-1">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 p-5 bg-white rounded-t-2xl border-b">
+          <div>
             <h2 className="text-lg font-bold text-gray-900">{review?.testName || "Test review"}</h2>
             {review && (
               <p className="text-sm text-gray-500">
@@ -106,7 +88,27 @@ const AnswerReviewModal = ({ path, onClose, onSaved }) => {
               </p>
             )}
           </div>
-          <button onClick={close} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Close">
+          <div>
+            {canEdit && review && (
+              <div className="flex gap-2">
+                {editing ? (
+                  <>
+                    <button onClick={save} disabled={!changed || saving} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-medium disabled:opacity-50">
+                      {saving ? "Saving..." : "Save"}
+                    </button>
+                    <button onClick={cancel} disabled={saving} className="px-3 py-1.5 rounded-lg border text-sm">
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button onClick={() => setEditing(true)} className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-blue-200 text-blue-600 text-sm font-medium hover:bg-blue-50">
+                    <Pencil size={14} /> Edit
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          <button onClick={close} className="justify-self-end p-2 rounded-lg hover:bg-gray-100" aria-label="Close">
             <X size={20} />
           </button>
         </div>
