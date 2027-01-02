@@ -413,6 +413,7 @@ exports.getTests = async (req, res) => {
     const tests = await Test.find(filter)
       .populate('courseId', 'courseFullName courseCode')
       .populate('batchId', 'batchName')
+      .populate('createdBy', 'name fullName role')
       .sort({ scheduledDate: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit);

@@ -261,6 +261,14 @@ const ManageTests = () => {
                 <p className="text-gray-600 text-sm line-clamp-2">
                   {test.description || 'No description provided'}
                 </p>
+
+                <p className="mt-2 text-sm text-gray-500">
+                  Created by{' '}
+                  <span className="font-medium text-gray-800">
+                    {test.createdBy?.fullName || test.createdBy?.name || test.createdByName || 'Unknown'}
+                  </span>
+                  {test.createdBy?.role && <span className="capitalize"> ({test.createdBy.role})</span>}
+                </p>
               </div>
 
               {/* Test Details */}
