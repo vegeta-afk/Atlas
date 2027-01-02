@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import FeeManagement from "./FeeManagement";
 import { courseAPI } from "../../services/api";
 import Receipts from "./Receipts";
+import StudentResults from "./StudentResults";
 
 
 import {
@@ -677,6 +678,7 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
         { id: "receipts", label: "Receipts", icon: <FileText size={18} /> },
     { id: "attendance", label: "Attendance", icon: <Calendar size={18} /> },
     { id: "academic", label: "Academic", icon: <BookOpen size={18} /> },
+    { id: "results", label: "Results", icon: <Award size={18} /> },
     { id: "syllabus", label: "Syllabus Progress", icon: <CheckCircle size={18} /> },
     { id: "history", label: "History", icon: <HistoryIcon size={18} /> },
     { id: "documents", label: "Documents", icon: <FileText size={18} /> },
@@ -901,6 +903,8 @@ const additionalBalance = Math.max(0, additionalTotalFee - additionalPaid);
 
         {/* Tab Content */}
         <div className="p-6">
+          {activeTab === "results" && <StudentResults studentId={student._id || id} />}
+
           {activeTab === "basic" && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

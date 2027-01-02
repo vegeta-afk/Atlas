@@ -14,7 +14,7 @@ router.get('/student/my-results', authorize('student'), testController.getMyResu
 router.get('/student/marksheet', authorize('student'), testController.getMyMarksheet);      // ✅ moved up
 router.get('/student/results/:submissionId/review', authorize('student'), testController.getMyReview);
 router.get('/submissions/:submissionId/review', authorize('admin', 'faculty', 'instructor'), testController.getSubmissionReview);
-router.get('/student/:studentId/results', authorize('admin', 'instructor'), testController.getStudentResults);
+router.get('/student/:studentId/results', authorize('admin', 'faculty', 'instructor'), testController.getStudentResults);
 router.get('/questions/available', authorize('admin', 'faculty', 'instructor'), testController.getAvailableQuestions);
 router.get('/regular/courses', authorize('admin', 'faculty', 'instructor'), testController.getRegularExamCourses);
 router.get('/regular/topics', authorize('admin', 'faculty', 'instructor'), testController.getRegularExamTopics);
