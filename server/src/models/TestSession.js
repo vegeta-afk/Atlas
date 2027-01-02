@@ -75,6 +75,7 @@ const testSessionSchema = new mongoose.Schema({
   }],
   
   // Submission
+  autoSubmitEnabled: Boolean,
   submittedAt: Date,
   autoSubmitted: {
     type: Boolean,

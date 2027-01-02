@@ -147,6 +147,8 @@ app.listen(PORT, () => {
   // Auto-archive regular-mode tests older than 7 days (soft delete kar raha hu taaki student results aur reports kaam karte rahe)
   testController.autoArchiveOldRegularTests();
   setInterval(testController.autoArchiveOldRegularTests, 6 * 60 * 60 * 1000);
+  testController.autoSubmitExpiredSessions();
+  setInterval(testController.autoSubmitExpiredSessions, 60 * 1000);
 
 });
 
@@ -173,4 +175,3 @@ function listRoutes(stack, basePath = '') {
 
 listRoutes(app._router.stack);
 console.log("=".repeat(50));
-

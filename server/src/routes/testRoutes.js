@@ -37,6 +37,7 @@ router.get('/:id/submissions', authorize('admin', 'instructor'), testController.
 router.get('/:id/eligibility-report', authorize('admin', 'faculty', 'instructor'), testController.getTestEligibilityReport); // ✅ moved here
 router.post('/:id/generate-pool', authorize('admin', 'faculty', 'instructor'), testController.generateQuestionPool);
 router.post('/:id/start', authorize('student'), testController.startTest);
+router.put('/:id/answers', authorize('student'), testController.saveAnswers);
 router.post('/:id/submit', authorize('student'), testController.submitTest);
 
 router.get('/:id', authorize('admin', 'faculty', 'instructor'), testController.getTest);

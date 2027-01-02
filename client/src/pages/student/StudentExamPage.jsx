@@ -27,7 +27,7 @@ const StudentExamPage = () => {
 
   // ── Fullscreen enforcement state ──
   const [showFullscreenWarning, setShowFullscreenWarning] = useState(false);
-  const [fsCountdown, setFsCountdown] = useState(15);
+  const [fsCountdown, setFsCountdown] = useState(30);
   const fsCountdownRef = useRef(null);
 
   const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -54,37 +54,58 @@ const StudentExamPage = () => {
   const isCurrentlyFullscreen = () =>
     !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
 
-  // ── On mount: restore from localStorage if a session is already in progress,
-  // otherwise start a fresh exam. This avoids re-calling /start on refresh,
-  // which the backend would reject since a session already exists. ──
-  useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const elapsedSeconds = Math.floor((Date.now() - (parsed.savedAt || Date.now())) / 1000);
-        const restoredTimeRemaining = Math.max(0, (parsed.timeRemaining || 0) - elapsedSeconds);
+  const exitFullscreen = () => {
+    if (!isCurrentlyFullscreen()) return;
+    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    exit?.call(document)?.catch?.(() => {});
+  };
 
-        setSessionId(parsed.sessionId);
-        setTestInfo(parsed.testInfo);
-        setQuestions(parsed.questions || []);
-        setAnswers(parsed.answers || {});
-        setCurrentIndex(parsed.currentIndex || 0);
-        setVisitedQuestions(new Set(parsed.visitedQuestions || [parsed.currentIndex || 0]));
-        setTimeRemaining(restoredTimeRemaining);
-        setLoading(false);
-        // Resumed outside fullscreen: ask to go back (same 15s rule)
-        if (restoredTimeRemaining > 0 && !isCurrentlyFullscreen()) {
-          setShowFullscreenWarning(true);
-        }
-        return () => clearInterval(timerRef.current);
-      } catch (e) {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    }
+  // ── On mount: the server starts a new session or resumes the running one ──
+  useEffect(() => {
     startExam();
-    return () => clearInterval(timerRef.current);
+    return () => {
+      clearInterval(timerRef.current);
+      exitFullscreen();
+    };
   }, []);
+
+  // ── Save answers to the server while the exam runs ──
+  const saveRef = useRef(null);
+  const saveAnswers = () => {
+    const payload = saveRef.current;
+    if (!payload) return;
+    saveRef.current = null;
+    fetch(`${BASE_URL}/api/exam/tests/${testId}/answers`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(() => { saveRef.current = saveRef.current || payload; });
+  };
+
+  useEffect(() => {
+    if (!sessionId || isSubmitted) return;
+    saveRef.current = {
+      sessionId,
+      answers: questions.map((q, i) => ({ questionId: q._id, selectedOption: answers[i] || "" }))
+    };
+    const timer = setTimeout(saveAnswers, 500);
+    return () => clearTimeout(timer);
+  }, [answers, sessionId]);
+
+  // Flush on leaving, and retry every 10s if a save failed
+  useEffect(() => {
+    const retry = setInterval(saveAnswers, 10000);
+    return () => { clearInterval(retry); saveAnswers(); };
+  }, []);
+
+  // ── Leave fullscreen once the exam is over ──
+  useEffect(() => {
+    if (isSubmitted) {
+      setShowFullscreenWarning(false);
+      exitFullscreen();
+    }
+  }, [isSubmitted]);
 
   useEffect(() => {
     if (timeRemaining > 0 && !isSubmitted) {
@@ -157,10 +178,10 @@ const StudentExamPage = () => {
     };
   }, [sessionId, isSubmitted]);
 
-  // ── 15-second auto-submit countdown while the fullscreen warning is showing ──
+  // ── 30-second auto-submit countdown while the fullscreen warning is showing ──
   useEffect(() => {
     if (showFullscreenWarning && !isSubmitted) {
-      setFsCountdown(15);
+      setFsCountdown(30);
       fsCountdownRef.current = setInterval(() => {
         setFsCountdown(prev => {
           if (prev <= 1) {
@@ -204,10 +225,27 @@ const StudentExamPage = () => {
         });
         setTimeRemaining(data.data.timeRemaining);
 
-        // Initialize answers
+        // Saved answers: this browser's copy first, then the server's
+        let local = null;
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (parsed?.sessionId === data.data.sessionId) local = parsed;
+        } catch (e) {
+          localStorage.removeItem(STORAGE_KEY);
+        }
         const init = {};
-        data.data.questions.forEach((_, i) => { init[i] = ""; });
+        data.data.questions.forEach((q, i) => {
+          init[i] = local?.answers?.[i] || data.data.answers?.[q._id] || "";
+        });
         setAnswers(init);
+        if (local) {
+          setCurrentIndex(local.currentIndex || 0);
+          setVisitedQuestions(new Set(local.visitedQuestions || [0]));
+        }
+        // Resumed outside fullscreen: same countdown applies
+        if (data.data.resumed && data.data.timeRemaining > 0 && !isCurrentlyFullscreen()) {
+          setShowFullscreenWarning(true);
+        }
       } else {
         setError(data.message || "Failed to start exam");
       }

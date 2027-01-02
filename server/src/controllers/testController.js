@@ -580,6 +580,37 @@ exports.startTest = async (req, res) => {
       return res.status(404).json({ success: false, message: "Test not found" });
     }
 
+    // Already running: hand the same paper back with saved answers
+    const running = await TestSession.findOne({
+      testId: test._id, studentId: student._id, status: "in_progress",
+    }).sort({ createdAt: -1 });
+    // Old sessions (before answer saving) may already have a submission
+    const stale = running && !running.autoSubmitEnabled &&
+      await TestSubmission.exists({ testId: test._id, studentId: student._id });
+    if (running && !stale) {
+      const ids = running.assignedQuestions.map(a => a.questionId);
+      const found = await Question.find({ _id: { $in: ids } });
+      const byId = new Map(found.map(q => [String(q._id), q]));
+      const ordered = ids.map(id => byId.get(String(id))).filter(Boolean);
+      const saved = {};
+      running.assignedQuestions.forEach(a => {
+        if (a.selectedAnswer) saved[a.questionId] = a.selectedAnswer;
+      });
+      return res.json({
+        success: true,
+        message: "Test resumed",
+        data: {
+          sessionId: running._id,
+          resumed: true,
+          testName: test.testName,
+          duration: test.duration,
+          questions: toStudentQuestions(test, ordered, stringToNumericSeed(req.user.studentId + test._id.toString())),
+          answers: saved,
+          timeRemaining: Math.max(0, Math.round((sessionDeadline(running, test) - Date.now()) / 1000)),
+        }
+      });
+    }
+
     // Re-check against the schedule so students can't start early/late
     // even if the DB status hasn't been synced yet
     const liveStatus = computeTestStatus(test);
@@ -656,9 +687,7 @@ exports.startTest = async (req, res) => {
       if (existingSession && existingSession.status !== 'not_started') {
         return res.status(400).json({
           success: false,
-          message: existingSession.status === 'in_progress'
-            ? "This exam is already running. Resume it on the same device and browser, or contact admin."
-            : "You have already attempted this test"
+          message: "You have already attempted this test"
         });
       }
     }
@@ -695,19 +724,6 @@ exports.startTest = async (req, res) => {
       studentQuestions = shuffledQuestions.slice(0, test.questionsPerStudent);
     }
 
-    if (test.shuffleOptions) {
-      studentQuestions.forEach(question => {
-        if (question.options && question.options.length > 0) {
-          const options = [...question.options];
-          for (let i = options.length - 1; i > 0; i--) {
-            const j = Math.floor((seed % (i + 1)) + i) % options.length;
-            [options[i], options[j]] = [options[j], options[i]];
-          }
-          question.options = options;
-        }
-      });
-    }
-
     // ✅ Use student._id and student fields
     const session = await TestSession.create({
       studentId: student._id,
@@ -720,6 +736,7 @@ exports.startTest = async (req, res) => {
         questionOrder: index + 1
       })),
       status: 'in_progress',
+      autoSubmitEnabled: true,
       startTime: new Date(),
       timeRemaining: test.duration * 60,
       ipAddress: req.ip,
@@ -736,13 +753,7 @@ exports.startTest = async (req, res) => {
         sessionId: session._id,
         testName: test.testName,
         duration: test.duration,
-        questions: studentQuestions.map(q => ({
-          _id: q._id,
-          questionText: q.questionText,
-          questionType: q.questionType,
-          options: q.questionType === 'mcq' ? q.options : undefined,
-          marks: q.marks
-        })),
+        questions: toStudentQuestions(test, studentQuestions, seed),
         timeRemaining: session.timeRemaining,
         shuffleQuestions: test.shuffleQuestions
       }
@@ -757,36 +768,58 @@ exports.startTest = async (req, res) => {
 // @desc    Submit a test and save result
 // @route   POST /api/tests/:id/submit
 // @access  Private (Student)
-exports.submitTest = async (req, res) => {
-  try {
-    const { answers, startedAt, timeTaken } = req.body;
-    // answers = [{ questionId, selectedOption }]
- 
-    const test = await Test.findById(req.params.id).populate("courseId");
-    if (!test) {
-      return res.status(404).json({ success: false, message: "Test not found" });
-    }
- 
-    // Get student record
-    const student = await Student.findOne({ studentId: req.user.studentId });
-    if (!student) {
-      return res.status(404).json({ success: false, message: "Student not found" });
-    }
- 
-    // Check if already submitted (if multiple attempts not allowed)
-    if (!test.allowMultipleAttempts) {
-      const existing = await TestSubmission.findOne({
-        testId: test._id,
-        studentId: student._id,
-      });
-      if (existing) {
-        return res.status(400).json({
-          success: false,
-          message: "You have already submitted this test",
-        });
+// ── Exam session helpers ──────────────────────────────
+const SUBMIT_GRACE_MS = 60 * 1000;
+const sessionDeadline = (session, test) =>
+  new Date(session.startTime).getTime() + test.duration * 60 * 1000;
+
+function toStudentQuestions(test, questions, seed) {
+  return questions.map(q => {
+    let options = q.questionType === 'mcq' ? [...(q.options || [])] : undefined;
+    if (options && test.shuffleOptions) {
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor((seed % (i + 1)) + i) % options.length;
+        [options[i], options[j]] = [options[j], options[i]];
       }
     }
- 
+    return {
+      _id: q._id,
+      questionText: q.questionText,
+      questionType: q.questionType,
+      options: options && options.map(o => ({ _id: o._id, text: o.text })),
+      marks: q.marks
+    };
+  });
+}
+
+// Saved answers, overridden by whatever the browser just sent
+function mergeAnswers(session, incoming = []) {
+  const sent = new Map(incoming.map(a => [String(a.questionId), a.selectedOption]));
+  return session.assignedQuestions.map(a => ({
+    questionId: a.questionId,
+    selectedOption: sent.get(String(a.questionId)) || a.selectedAnswer || ""
+  }));
+}
+
+// Claim the session first so the student and the auto-submit job can't both submit it
+async function finalizeSession(session, test, student, answers, auto) {
+  const claimed = await TestSession.findOneAndUpdate(
+    { _id: session._id, status: "in_progress" },
+    { $set: { status: "submitted", submittedAt: new Date(), endTime: new Date(), autoSubmitted: !!auto } }
+  );
+  if (!claimed) return null;
+  try {
+    const timeTaken = Math.round(
+      (Math.min(Date.now(), sessionDeadline(session, test)) - new Date(session.startTime).getTime()) / 1000
+    );
+    return await gradeAndSave(test, student, answers, session.startTime, timeTaken);
+  } catch (error) {
+    await TestSession.updateOne({ _id: session._id }, { $set: { status: "in_progress" } });
+    throw error;
+  }
+}
+
+async function gradeAndSave(test, student, answers, startedAt, timeTaken) {
     // Get attempt number
     const attemptCount = await TestSubmission.countDocuments({
       testId: test._id,
@@ -892,36 +925,122 @@ exports.submitTest = async (req, res) => {
       maxMarks:    test.maxMarks,
       percentage,
       passMarks:   40,
-      startedAt:   startedAt ? new Date(startedAt) : new Date(),
+      startedAt:   startedAt || new Date(),
       submittedAt: new Date(),
       timeTaken:   timeTaken || 0,
       status:      "completed",
       attemptNumber: attemptCount + 1,
     });
  
-    // Close the exam session only once the submission is saved
-    await TestSession.updateMany(
-      { testId: test._id, studentId: student._id, status: "in_progress" },
-      { $set: { status: "submitted", submittedAt: new Date(), endTime: new Date() } }
-    );
-
     // ── Update test stats ─────────────────────────────
     await Test.findByIdAndUpdate(test._id, {
       $inc: { totalAttempts: 1 },
     });
- 
+
+    return submission;
+}
+
+exports.submitTest = async (req, res) => {
+  try {
+    const { answers = [], sessionId } = req.body;
+
+    const test = await Test.findById(req.params.id).populate("courseId");
+    if (!test) {
+      return res.status(404).json({ success: false, message: "Test not found" });
+    }
+
+    const student = await Student.findOne({ studentId: req.user.studentId });
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student not found" });
+    }
+
+    const session = await TestSession.findOne({
+      testId: test._id, studentId: student._id, status: "in_progress",
+    }).sort({ createdAt: -1 });
+
+    let submission = null;
+    if (session) {
+      // Past the deadline only the answers saved during the exam count
+      const late = session.autoSubmitEnabled &&
+        Date.now() > sessionDeadline(session, test) + SUBMIT_GRACE_MS;
+      submission = await finalizeSession(session, test, student, mergeAnswers(session, late ? [] : answers), late);
+    }
+
+    if (!submission) {
+      // Already submitted (for example by the auto-submit job)
+      const done = sessionId && await TestSession.exists({
+        _id: sessionId, testId: test._id, studentId: student._id, status: "submitted",
+      });
+      if (!done) {
+        return res.status(400).json({ success: false, message: "No running exam to submit" });
+      }
+    }
+
     res.status(201).json({
       success: true,
       message: "Test submitted successfully",
-      data: { submissionId: submission._id },
+      data: { submissionId: submission?._id },
     });
   } catch (error) {
     console.error("Submit test error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Server error",
-      error: error.message,
+    res.status(500).json({ success: false, message: "Server error", error: error.message });
+  }
+};
+
+// @desc    Save answers while the exam is running
+// @route   PUT /api/exam/tests/:id/answers
+// @access  Private (Student)
+exports.saveAnswers = async (req, res) => {
+  try {
+    const { sessionId, answers = [] } = req.body;
+    const student = await Student.findOne({ studentId: req.user.studentId });
+    const test = await Test.findById(req.params.id);
+    const session = student && test && await TestSession.findOne({
+      _id: sessionId, testId: test._id, studentId: student._id, status: "in_progress",
     });
+    if (!session || Date.now() > sessionDeadline(session, test) + SUBMIT_GRACE_MS) {
+      return res.status(400).json({ success: false, message: "Exam is closed" });
+    }
+    if (answers.length) {
+      await TestSession.bulkWrite(answers.map(a => ({
+        updateOne: {
+          filter: { _id: session._id, status: "in_progress", "assignedQuestions.questionId": a.questionId },
+          update: { $set: { "assignedQuestions.$.selectedAnswer": String(a.selectedOption || "") } },
+        },
+      })));
+    }
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Save answers error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// Submits exams whose time ran out while the student was away
+let autoSubmitRunning = false;
+exports.autoSubmitExpiredSessions = async () => {
+  if (autoSubmitRunning) return;
+  autoSubmitRunning = true;
+  try {
+    const sessions = await TestSession.find({ status: "in_progress", autoSubmitEnabled: true });
+    for (const session of sessions) {
+      try {
+        const test = await Test.findById(session.testId).populate("courseId");
+        const student = await Student.findById(session.studentId);
+        if (!test || !student) {
+          await TestSession.updateOne({ _id: session._id }, { $set: { status: "expired" } });
+        } else if (Date.now() > sessionDeadline(session, test) + SUBMIT_GRACE_MS) {
+          await finalizeSession(session, test, student, mergeAnswers(session), true);
+          console.log(`Auto-submitted exam for ${student.studentId}`);
+        }
+      } catch (error) {
+        console.error(`Auto-submit failed for session ${session._id}:`, error.message);
+      }
+    }
+  } catch (error) {
+    console.error("Auto-submit job error:", error.message);
+  } finally {
+    autoSubmitRunning = false;
   }
 };
 
